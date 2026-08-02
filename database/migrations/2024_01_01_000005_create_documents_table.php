@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -14,31 +15,28 @@ return new class extends Migration
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->enum('document_type', [
-                'baptism_certificate',
-                'birth_certificate',
-                'ine',
-                'address_proof',
-                'godfather_letter',
-                'photo',
-                'medical_certificate'
-            ]);
+            $table->enum('document_type', ['birth_certificate', 'baptism_certificate', 'id_card', 'passport', 'health_certificate', 'photo', 'other']);
+            $table->string('document_number', 100)->nullable();
+            $table->date('issue_date')->nullable();
+            $table->date('expiry_date')->nullable();
+            $table->string('issuing_entity', 255)->nullable();
             $table->string('file_path', 500);
-            $table->string('file_name', 255);
-            $table->integer('file_size')->nullable();
-            $table->string('mime_type', 100)->nullable();
-            $table->foreignId('uploaded_by')->constrained('users');
-            $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('verified_at')->nullable();
+            $table->text('observation')->nullable();
+            $table->tinyInteger('is_valid')->default(0);
+            $table->tinyInteger('is_active')->default(1);
             $table->timestamps();
 
             // Índices
+            $table->index('student_id');
             $table->index('document_type');
-            $table->index('verified_at');
-            
-            // Restricciones
-            $table->check('file_size <= 5242880'); // 5MB en bytes
+            $table->index('is_valid');
+            $table->index('is_active');
         });
+
+        // Restricciones CHECK
+        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_document_type CHECK (document_type IN ('birth_certificate','baptism_certificate','id_card','passport','health_certificate','photo','other'))");
+        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_is_valid CHECK (is_valid IN (0,1))");
+        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -46,6 +44,9 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_document_type");
+        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_is_valid");
+        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_is_active");
         Schema::dropIfExists('documents');
     }
 };

@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -14,22 +15,27 @@ return new class extends Migration
         Schema::create('enrollments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->foreignId('level_id')->constrained('academic_levels')->restrictOnDelete();
-            $table->integer('academic_year');
-            $table->date('enrollment_date')->useCurrent();
-            $table->enum('status', ['active', 'completed', 'withdrawn', 'transferred'])->default('active');
-            $table->enum('payment_status', ['pending', 'paid', 'partial'])->default('pending');
+            $table->foreignId('academic_level_id')->constrained('academic_levels')->cascadeOnDelete();
+            $table->foreignId('parish_id')->constrained('parishes')->cascadeOnDelete();
+            $table->date('enrollment_date');
+            $table->string('school_year', 9);
+            $table->enum('status', ['active', 'inactive', 'graduated', 'transferred', 'dropped_out']);
+            $table->text('observation')->nullable();
+            $table->tinyInteger('is_active')->default(1);
             $table->timestamps();
 
             // Índices
-            $table->unique(['student_id', 'level_id', 'academic_year']);
-            $table->index('academic_year');
+            $table->index('student_id');
+            $table->index('academic_level_id');
+            $table->index('parish_id');
+            $table->index('school_year');
             $table->index('status');
-            $table->index('payment_status');
-            
-            // Restricciones
-            $table->check('academic_year > 2020');
+            $table->index('is_active');
         });
+
+        // Restricciones CHECK
+        DB::statement("ALTER TABLE enrollments ADD CONSTRAINT check_enrollments_status CHECK (status IN ('active','inactive','graduated','transferred','dropped_out'))");
+        DB::statement("ALTER TABLE enrollments ADD CONSTRAINT check_enrollments_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -37,6 +43,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement("ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS check_enrollments_status");
+        DB::statement("ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS check_enrollments_is_active");
         Schema::dropIfExists('enrollments');
     }
 };

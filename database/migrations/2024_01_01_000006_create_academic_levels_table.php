@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -14,31 +15,26 @@ return new class extends Migration
         Schema::create('academic_levels', function (Blueprint $table) {
             $table->id();
             $table->foreignId('parish_id')->constrained('parishes')->cascadeOnDelete();
-            $table->integer('level_number');
-            $table->string('name', 100);
-            $table->string('code', 50);
-            $table->enum('level_type', ['kinder', 'process', 'process_mandatory', 'sacrament']);
-            $table->enum('sacrament_type', ['first_communion', 'confirmation'])->nullable();
+            $table->string('level_name', 100);
+            $table->string('level_code', 50);
+            $table->text('description')->nullable();
+            $table->integer('duration_years')->default(1);
             $table->integer('min_age')->nullable();
             $table->integer('max_age')->nullable();
-            $table->integer('recommended_age')->nullable();
-            $table->integer('requires_previous_level')->nullable();
-            $table->enum('requires_sacrament_completion', ['first_communion', 'confirmation'])->nullable();
-            $table->decimal('min_attendance_percentage', 5, 2)->default(80.00);
             $table->tinyInteger('is_active')->default(1);
-            $table->integer('order_index');
-            $table->json('configuration_json')->nullable();
             $table->timestamps();
 
             // Índices
-            $table->unique(['parish_id', 'level_number']);
-            $table->index('level_type');
+            $table->index('parish_id');
+            $table->index('level_code');
             $table->index('is_active');
             
-            // Restricciones
-            $table->check('level_number between 0 and 9');
-            $table->check('is_active in (0,1)');
+            // Unique constraint
+            $table->unique(['parish_id', 'level_code']);
         });
+
+        // Restricciones CHECK
+        DB::statement("ALTER TABLE academic_levels ADD CONSTRAINT check_academic_levels_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -46,6 +42,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement("ALTER TABLE academic_levels DROP CONSTRAINT IF EXISTS check_academic_levels_is_active");
         Schema::dropIfExists('academic_levels');
     }
 };

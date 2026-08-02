@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -13,23 +14,25 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('parish_id')->nullable()->constrained('parishes')->nullOnDelete();
+            $table->foreignId('parish_id')->nullable()->constrained('parishes')->cascadeOnDelete();
             $table->string('name', 255);
+            $table->string('last_name', 255);
             $table->string('email', 255)->unique();
             $table->string('password', 255);
-            $table->enum('role', ['super_admin', 'diocesan_admin', 'parish_admin', 'catechist', 'treasurer', 'parent']);
-            $table->string('phone', 20)->nullable();
+            $table->enum('role', ['admin', 'catechist', 'secretary', 'treasurer', 'coordinator']);
             $table->tinyInteger('is_active')->default(1);
-            $table->timestamp('last_login_at')->nullable();
+            $table->rememberToken();
             $table->timestamps();
 
             // Índices
+            $table->index('parish_id');
             $table->index('role');
             $table->index('is_active');
-            
-            // Restricciones
-            $table->check('is_active in (0,1)');
         });
+
+        // Restricciones CHECK
+        DB::statement("ALTER TABLE users ADD CONSTRAINT check_users_role CHECK (role IN ('admin','catechist','secretary','treasurer','coordinator'))");
+        DB::statement("ALTER TABLE users ADD CONSTRAINT check_users_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -37,6 +40,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement("ALTER TABLE users DROP CONSTRAINT IF EXISTS check_users_role");
+        DB::statement("ALTER TABLE users DROP CONSTRAINT IF EXISTS check_users_is_active");
         Schema::dropIfExists('users');
     }
 };
