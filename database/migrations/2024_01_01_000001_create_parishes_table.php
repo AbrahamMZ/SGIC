@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -25,10 +26,10 @@ return new class extends Migration
 
             // Índices
             $table->index('is_active');
-            
-            // Restricciones
-            $table->check('is_active in (0,1)');
         });
+
+        // Restricciones CHECK
+        DB::statement("ALTER TABLE parishes ADD CONSTRAINT check_parishes_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -36,6 +37,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::statement("ALTER TABLE parishes DROP CONSTRAINT IF EXISTS check_parishes_is_active");
         Schema::dropIfExists('parishes');
     }
 };
