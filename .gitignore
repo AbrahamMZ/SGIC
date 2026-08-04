@@ -1,3 +1,37 @@
-(docs/CHECKLIST_PROGRESO.md is a markdown documentation file, which is a source/config file, so no need to add to .gitignore)
+```
+# Laravel-specific ignores
+/database/seeds/*.php
+/database/factories/*.php
 
-(empty)
+# Dependencies
+/vendor/
+/node_modules/
+
+# Environment
+.env
+.env.local
+.env.*
+
+# Logs
+/storage/logs/*
+*.log
+
+# Cache
+/bootstrap/cache/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+
+# Compiled files
+*.php~
+*.swp
+
+# IDE
+.vscode/
+.idea/
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+```
