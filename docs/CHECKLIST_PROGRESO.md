@@ -3,8 +3,9 @@
 Este documento rastrea el estado de desarrollo del Sistema de Gestión de Catequesis (SIGC).
 
 ## 📅 Última Actualización
-- **Fecha:** 2026-08-01
-- **Rama Actual:** `main` (sincronizada) / `pr-2` (local)
+- **Fecha:** 2026-08-07
+- **Rama Actual:** `main` (sincronizada)
+- **Estado del Seed:** ✅ Completado exitosamente con todos los datos demo
 
 ---
 
@@ -32,38 +33,57 @@ Se han definido los 8 modelos principales requeridos para el sistema.
 
 ---
 
-## 🚧 Fase 2: Migraciones de Base de Datos
+## ✅ Fase 2: Migraciones de Base de Datos
 
 Definición de la estructura de tablas en MySQL/MariaDB.
 
 | # | Tabla | Migración | Estado | Notas |
 |---|-------|-----------|--------|-------|
-| 1 | `parishes` | `xxxx_xx_xx_create_parishes_table.php` | ⏳ Pendiente | |
-| 2 | `users` | `xxxx_xx_xx_add_parish_id_to_users_table.php` | ⏳ Pendiente | Modificar migración existente o crear nueva |
-| 3 | `students` | `xxxx_xx_xx_create_students_table.php` | ⏳ Pendiente | |
-| 4 | `family_contacts` | `xxxx_xx_xx_create_family_contacts_table.php` | ⏳ Pendiente | |
-| 5 | `documents` | `xxxx_xx_xx_create_documents_table.php` | ⏳ Pendiente | |
-| 6 | `academic_levels` | `xxxx_xx_xx_create_academic_levels_table.php` | ⏳ Pendiente | |
-| 7 | `enrollments` | `xxxx_xx_xx_create_enrollments_table.php` | ⏳ Pendiente | |
-| 8 | `liturgical_calendars` | `xxxx_xx_xx_create_liturgical_calendars_table.php` | ⏳ Pendiente | |
+| 1 | `parishes` | `2024_01_01_000001_create_parishes_table.php` | ✅ Completado | Estructura completa con campos requeridos |
+| 2 | `users` | `2024_01_01_000002_create_users_table.php` | ✅ Completado | Columna `last_name` agregada, `role` como string, sin ENUM |
+| 3 | `students` | `2024_01_01_000003_create_students_table.php` | ✅ Completado | Relación con parish, campos de fecha correctos |
+| 4 | `family_contacts` | `2024_01_01_000004_create_family_contacts_table.php` | ✅ Completado | `relationship_type` como string(50) |
+| 5 | `documents` | `2024_01_01_000005_create_documents_table.php` | ✅ Completado | `file_path` nullable corregido |
+| 6 | `academic_levels` | `2024_01_01_000006_create_academic_levels_table.php` | ✅ Completado | Relación con parish y year |
+| 7 | `enrollments` | `2024_01_01_000007_create_enrollments_table.php` | ✅ Completado | Tabla pivote con estado y año escolar |
+| 8 | `liturgical_calendar` | `2024_01_01_000008_create_liturgical_calendar_table.php` | ✅ Completado | Nombre de tabla singular corregido |
 
-**Tareas:**
-- [ ] Crear archivos de migración para cada tabla.
-- [ ] Definir tipos de datos correctos (dates, booleans, strings).
-- [ ] Configurar llaves foráneas y restricciones de eliminación.
-- [ ] Ejecutar `php artisan migrate` para verificar integridad.
+**Tareas Completadas:**
+- [x] Crear archivos de migración para cada tabla.
+- [x] Definir tipos de datos correctos (dates, booleans, strings).
+- [x] Configurar llaves foráneas y restricciones de eliminación.
+- [x] Ejecutar `php artisan migrate:fresh --seed` exitosamente.
+- [x] Corregir errores de compatibilidad MySQL (ENUM → STRING, CHECK constraints eliminados)
+- [x] Asegurar consistencia entre migraciones y seeders
 
 ---
 
-## 🌱 Fase 3: Seeders y Factories
+## ✅ Fase 3: Seeders y Factories
 
 Datos de prueba para desarrollo.
 
 | Elemento | Estado | Notas |
 |----------|--------|-------|
-| **Factories** | ⏳ Pendiente | Crear factory para cada modelo (8 archivos). |
-| **Seeders** | ⏳ Pendiente | Crear seeders individuales y `DatabaseSeeder`. |
-| **Datos Demo** | ⏳ Pendiente | Generar datos realistas (parroquias, usuarios, estudiantes). |
+| **Factories** | ⚠️ Parcial | No requeridos actualmente - seeders usan creación directa |
+| **Seeders** | ✅ Completado | 8 seeders individuales + DatabaseSeeder |
+| **Datos Demo** | ✅ Completado | Todos los datos insertados correctamente |
+
+**Seeders Creados y Verificados:**
+- [x] `ParishSeeder` - 5 parroquias creadas
+- [x] `UserSeeder` - 7 usuarios (admin, secretario, catequistas, usuarios)
+- [x] `AcademicLevelSeeder` - 40 niveles académicos (4 niveles × 5 parroquias × 2 años)
+- [x] `StudentSeeder` - 5 estudiantes con datos completos
+- [x] `FamilyContactSeeder` - 11 contactos familiares
+- [x] `DocumentSeeder` - 12 documentos (Bautismo, Primera Comunión, Confirmación)
+- [x] `EnrollmentSeeder` - 8 inscripciones activas
+- [x] `LiturgicalCalendarSeeder` - 75 eventos litúrgicos
+
+**Correcciones Aplicadas a Seeders:**
+- [x] Eliminadas referencias a factories inexistentes (`AcademicLevelFactory`, `StudentFactory`)
+- [x] Agregado campo `last_name` en todos los usuarios
+- [x] Corregidos valores ENUM a strings en `relationship_type` y `document_type`
+- [x] Asegurado que `file_path` sea nullable en documentos
+- [x] Corregido nombre de tabla `liturgical_calendars` → `liturgical_calendar`
 
 ---
 
@@ -113,13 +133,50 @@ Interfaz de usuario (Blade / Livewire / Inertia).
 
 ## 🚀 Siguiente Paso Inmediato
 
-**Objetivo:** Crear las migraciones de base de datos correspondientes a los 8 modelos.
+**Objetivo:** Comenzar Fase 4 - Controladores y Lógica de Negocio.
 
-1. Revisar los atributos `fillable` y `casts` de cada modelo.
-2. Generar las migraciones usando `php artisan make:migration`.
-3. Definir esquemas en los archivos de migración.
-4. Ejecutar migraciones en entorno local.
+### Próximas Tareas:
+
+1. **Crear Controladores Base:**
+   ```bash
+   php artisan make:controller ParishController --resource
+   php artisan make:controller StudentController --resource
+   php artisan make:controller UserController --resource
+   # ... para cada módulo
+   ```
+
+2. **Implementar CRUD Básico:**
+   - Empezar con `ParishController` (módulo más simple)
+   - Definir rutas en `routes/web.php`
+   - Crear vistas Blade correspondientes
+
+3. **Configurar Autenticación:**
+   - Instalar Laravel Breeze: `composer require laravel/breeze --dev`
+   - Ejecutar: `php artisan breeze:install`
+   - Personalizar login para manejar roles
+
+4. **Definir Rutas Protegidas:**
+   - Middleware para roles (Admin, Secretario, Catequista)
+   - Políticas de acceso por modelo
+
+---
+
+## 📋 Resumen del Estado Actual
+
+| Fase | Estado | Progreso |
+|------|--------|----------|
+| **Fase 1: Modelos** | ✅ Completado | 8/8 modelos |
+| **Fase 2: Migraciones** | ✅ Completado | 8/8 tablas |
+| **Fase 3: Seeders** | ✅ Completado | 8/8 seeders + datos demo |
+| **Fase 4: Controladores** | ⏳ Pendiente | 0/8 controladores |
+| **Fase 5: Vistas** | ⏳ Pendiente | 0% |
+| **Fase 6: Autenticación** | ⏳ Pendiente | 0% |
+| **Fase 7: Testing** | ⏳ Pendiente | 0% |
+
+**Total Progreso Global:** ~43% (3 de 7 fases completas)
 
 ---
 
 > **Nota:** Este archivo debe actualizarse al finalizar cada fase o hito importante.
+> 
+> **Última Verificación Exitosa:** `php artisan migrate:fresh --seed` ejecutado sin errores el 2026-08-07
