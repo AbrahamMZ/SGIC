@@ -68,11 +68,20 @@ class LiturgicalCalendarController extends Controller
 
         $events = $query->paginate(20);
 
+        // Datos para los filtros (solo admin ve todas las parroquias)
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
+
         if ($request->wantsJson()) {
             return response()->json($events);
         }
 
-        return view('liturgical-calendar.index', compact('events'));
+        return view('liturgical-calendar.index', compact('events', 'parishes'));
     }
 
     /**

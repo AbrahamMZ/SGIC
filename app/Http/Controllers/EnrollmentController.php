@@ -84,8 +84,8 @@ class EnrollmentController extends Controller
         }
         
         $academicLevels = AcademicLevel::where('is_active', true)
-            ->orderBy('grade')
-            ->orderBy('level')
+            ->orderBy('level_name')
+            ->orderBy('level_code')
             ->get();
 
         if ($request->wantsJson()) {
@@ -121,8 +121,8 @@ class EnrollmentController extends Controller
         
         // Niveles académicos activos
         $academicLevels = AcademicLevel::where('is_active', true)
-            ->orderBy('grade')
-            ->orderBy('level')
+            ->orderBy('level_name')
+            ->orderBy('level_code')
             ->get();
         
         // Parroquias (solo admin ve todas, otros solo la suya)
