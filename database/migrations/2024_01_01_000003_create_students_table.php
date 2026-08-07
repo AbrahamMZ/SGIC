@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('last_name', 100);
             $table->string('second_last_name', 100)->nullable();
             $table->date('date_of_birth');
-            $table->enum('gender', ['M', 'F']);
+            $table->string('gender', 1);
             $table->text('address')->nullable();
             $table->string('phone', 20)->nullable();
             $table->string('email', 255)->nullable();
@@ -41,11 +41,6 @@ return new class extends Migration
             $table->index('is_baptized');
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE students ADD CONSTRAINT check_students_gender CHECK (gender IN ('M','F'))");
-        DB::statement("ALTER TABLE students ADD CONSTRAINT check_students_is_baptized CHECK (is_baptized IN (0,1))");
-        DB::statement("ALTER TABLE students ADD CONSTRAINT check_students_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -53,19 +48,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_gender");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_is_baptized");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('students');
     }
 };

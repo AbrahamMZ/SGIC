@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('family_contacts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->enum('relationship_type', ['father', 'mother', 'grandparent', 'guardian', 'other']);
+            $table->string('relationship_type', 50);
             $table->string('first_name', 100);
             $table->string('last_name', 100);
             $table->string('phone', 20);
@@ -33,12 +33,6 @@ return new class extends Migration
             $table->index('is_primary_contact');
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE family_contacts ADD CONSTRAINT check_family_contacts_relationship_type CHECK (relationship_type IN ('father','mother','grandparent','guardian','other'))");
-        DB::statement("ALTER TABLE family_contacts ADD CONSTRAINT check_family_contacts_is_emergency_contact CHECK (is_emergency_contact IN (0,1))");
-        DB::statement("ALTER TABLE family_contacts ADD CONSTRAINT check_family_contacts_is_primary_contact CHECK (is_primary_contact IN (0,1))");
-        DB::statement("ALTER TABLE family_contacts ADD CONSTRAINT check_family_contacts_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -46,23 +40,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_relationship_type");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_emergency_contact");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_primary_contact");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('family_contacts');
     }
 };

@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->enum('document_type', ['birth_certificate', 'baptism_certificate', 'id_card', 'passport', 'health_certificate', 'photo', 'other']);
+            $table->string('document_type', 50);
             $table->string('document_number', 100)->nullable();
             $table->date('issue_date')->nullable();
             $table->date('expiry_date')->nullable();
@@ -32,11 +32,6 @@ return new class extends Migration
             $table->index('is_valid');
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_document_type CHECK (document_type IN ('birth_certificate','baptism_certificate','id_card','passport','health_certificate','photo','other'))");
-        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_is_valid CHECK (is_valid IN (0,1))");
-        DB::statement("ALTER TABLE documents ADD CONSTRAINT check_documents_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -44,19 +39,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_document_type");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_is_valid");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('documents');
     }
 };

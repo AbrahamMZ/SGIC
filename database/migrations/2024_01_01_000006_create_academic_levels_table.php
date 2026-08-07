@@ -32,9 +32,6 @@ return new class extends Migration
             // Unique constraint
             $table->unique(['parish_id', 'level_code']);
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE academic_levels ADD CONSTRAINT check_academic_levels_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -42,11 +39,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricción CHECK solo si existe (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE academic_levels DROP CONSTRAINT check_academic_levels_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('academic_levels');
     }
 };

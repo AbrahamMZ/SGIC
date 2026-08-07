@@ -27,9 +27,6 @@ return new class extends Migration
             // Índices
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE parishes ADD CONSTRAINT check_parishes_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -37,11 +34,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricción CHECK solo si existe (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE parishes DROP CONSTRAINT check_parishes_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('parishes');
     }
 };

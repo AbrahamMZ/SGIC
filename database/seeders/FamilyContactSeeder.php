@@ -27,7 +27,7 @@ class FamilyContactSeeder extends Seeder
             FamilyContact::firstOrCreate(
                 [
                     'student_id' => $student->id,
-                    'relationship_type' => 'Padre',
+                    'relationship_type' => 'father',
                     'phone' => fake()->phoneNumber(),
                 ],
                 [
@@ -47,7 +47,7 @@ class FamilyContactSeeder extends Seeder
             FamilyContact::firstOrCreate(
                 [
                     'student_id' => $student->id,
-                    'relationship_type' => 'Madre',
+                    'relationship_type' => 'mother',
                     'phone' => fake()->phoneNumber(),
                 ],
                 [
@@ -67,7 +67,7 @@ class FamilyContactSeeder extends Seeder
             if (fake()->boolean(40)) {
                 FamilyContact::create([
                     'student_id' => $student->id,
-                    'relationship_type' => fake()->randomElement(['Abuelo', 'Abuela', 'Tío', 'Tía']),
+                    'relationship_type' => fake()->randomElement(['grandparent', 'guardian']),
                     'first_name' => fake()->firstName(),
                     'last_name' => fake()->lastName(),
                     'phone' => fake()->phoneNumber(),

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('parish_id')->constrained('parishes')->cascadeOnDelete();
             $table->string('event_name', 255);
-            $table->enum('event_type', ['mass', 'sacrament', 'meeting', 'celebration', 'retreat', 'other']);
+            $table->string('event_type', 50);
             $table->date('event_date');
             $table->time('start_time')->nullable();
             $table->time('end_time')->nullable();
@@ -35,11 +35,6 @@ return new class extends Migration
             $table->index('responsible_user_id');
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE liturgical_calendar ADD CONSTRAINT check_liturgical_calendar_event_type CHECK (event_type IN ('mass','sacrament','meeting','celebration','retreat','other'))");
-        DB::statement("ALTER TABLE liturgical_calendar ADD CONSTRAINT check_liturgical_calendar_is_recurring CHECK (is_recurring IN (0,1))");
-        DB::statement("ALTER TABLE liturgical_calendar ADD CONSTRAINT check_liturgical_calendar_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -47,19 +42,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_event_type");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_is_recurring");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('liturgical_calendar');
     }
 };
