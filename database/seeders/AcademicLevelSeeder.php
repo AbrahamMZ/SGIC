@@ -52,10 +52,5 @@ class AcademicLevelSeeder extends Seeder
                 );
             }
         }
-
-        // Crear niveles adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            AcademicLevel::factory()->count(5)->create();
-        }
     }
 }
