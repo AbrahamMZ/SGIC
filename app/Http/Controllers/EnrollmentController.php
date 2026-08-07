@@ -23,8 +23,15 @@ class EnrollmentController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user();
+        
         $query = Enrollment::with(['student', 'academicLevel', 'parish'])
             ->orderBy('enrollment_date', 'desc');
+
+        // Filtrar por parroquia según el rol del usuario
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where('parish_id', $user->parish_id);
+        }
 
         // Filtros opcionales
         if ($request->filled('student_id')) {
@@ -35,12 +42,15 @@ class EnrollmentController extends Controller
             $query->where('academic_level_id', $request->academic_level_id);
         }
 
-        if ($request->filled('parish_id')) {
+        if ($request->filled('parish_id') && $user->role === 'admin') {
             $query->where('parish_id', $request->parish_id);
         }
 
         if ($request->filled('school_year')) {
             $query->where('school_year', $request->school_year);
+        } else {
+            // Por defecto, mostrar inscripciones del año lectivo actual
+            $query->where('school_year', $this->getCurrentSchoolYear());
         }
 
         if ($request->filled('status')) {
@@ -63,21 +73,41 @@ class EnrollmentController extends Controller
     /**
      * Show the form for creating a new enrollment.
      *
+     * @param Request $request
      * @return View
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        $students = Student::where('is_active', true)
-            ->orderBy('last_name')
-            ->orderBy('first_name')
-            ->get();
+        $user = $request->user();
         
+        // Obtener estudiantes activos, filtrados por parroquia si no es admin
+        if ($user->role === 'admin') {
+            $students = Student::where('is_active', true)
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get();
+        } else {
+            $students = Student::where('is_active', true)
+                ->where('parish_id', $user->parish_id ?? 0)
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get();
+        }
+        
+        // Niveles académicos activos
         $academicLevels = AcademicLevel::where('is_active', true)
             ->orderBy('grade')
             ->orderBy('level')
             ->get();
         
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        // Parroquias (solo admin ve todas, otros solo la suya)
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
         
         return view('enrollments.create', compact('students', 'academicLevels', 'parishes'));
     }

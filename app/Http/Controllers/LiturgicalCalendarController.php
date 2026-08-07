@@ -22,11 +22,18 @@ class LiturgicalCalendarController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user();
+        
         $query = LiturgicalCalendar::with(['parish', 'responsibleUser'])
             ->orderBy('event_date', 'asc');
 
+        // Filtrar por parroquia según el rol del usuario
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where('parish_id', $user->parish_id);
+        }
+
         // Filtros opcionales
-        if ($request->filled('parish_id')) {
+        if ($request->filled('parish_id') && $user->role === 'admin') {
             $query->where('parish_id', $request->parish_id);
         }
 
@@ -71,11 +78,23 @@ class LiturgicalCalendarController extends Controller
     /**
      * Show the form for creating a new liturgical event.
      *
+     * @param Request $request
      * @return View
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        
+        // Parroquias (solo admin ve todas, otros solo la suya)
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
+        
+        // Usuarios activos para asignar como responsables
         $users = User::where('is_active', true)
             ->orderBy('last_name')
             ->orderBy('name')
@@ -153,12 +172,24 @@ class LiturgicalCalendarController extends Controller
     /**
      * Show the form for editing the specified liturgical event.
      *
+     * @param Request $request
      * @param LiturgicalCalendar $liturgicalCalendar
      * @return View
      */
-    public function edit(LiturgicalCalendar $liturgicalCalendar): View
+    public function edit(Request $request, LiturgicalCalendar $liturgicalCalendar): View
     {
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        
+        // Parroquias (solo admin ve todas, otros solo la suya)
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
+        
+        // Usuarios activos para asignar como responsables
         $users = User::where('is_active', true)
             ->orderBy('last_name')
             ->orderBy('name')
