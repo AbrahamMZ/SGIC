@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('name', 255);
             $table->string('last_name', 255);
             $table->string('email', 255)->unique();
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('password', 255);
             // Se cambió de ENUM a STRING para permitir valores libres como 'admin', 'secretario', 'parroco', 'usuario', etc.
             $table->string('role', 50);
