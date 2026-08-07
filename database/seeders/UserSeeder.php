@@ -65,9 +65,7 @@ class UserSeeder extends Seeder
             );
         }
 
-        // Crear usuarios adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local' && file_exists(database_path('factories/UserFactory.php'))) {
-            User::factory()->count(10)->create();
-        }
+        // Crear usuarios adicionales si estamos en entorno local
+        // Nota: Los factories se pueden agregar posteriormente si se requiere
     }
 }
