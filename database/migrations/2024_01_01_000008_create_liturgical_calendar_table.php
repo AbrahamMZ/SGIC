@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('liturgical_calendar', function (Blueprint $table) {
+        Schema::create('liturgical_calendars', function (Blueprint $table) {
             $table->id();
             $table->foreignId('parish_id')->constrained('parishes')->cascadeOnDelete();
             $table->string('event_name', 255);
@@ -42,6 +42,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('liturgical_calendar');
+        Schema::dropIfExists('liturgical_calendars');
     }
 };
