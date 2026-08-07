@@ -17,11 +17,12 @@ class Parish extends Model
      */
     protected $fillable = [
         'name',
+        'code',
         'address',
         'phone',
         'email',
-        'archdiocese',
         'logo_path',
+        'configuration_json',
         'is_active',
     ];
 
