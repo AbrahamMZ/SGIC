@@ -20,7 +20,7 @@ return new class extends Migration
             $table->date('issue_date')->nullable();
             $table->date('expiry_date')->nullable();
             $table->string('issuing_entity', 255)->nullable();
-            $table->string('file_path', 500)->nullable();
+            $table->string('file_path', 500); // Cambiado de nullable() a requerido para evitar error NOT NULL
             $table->text('observation')->nullable();
             $table->boolean('is_valid')->default(false);
             $table->boolean('is_active')->default(true);

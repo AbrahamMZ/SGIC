@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('family_contacts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->string('relationship_type', 50); // Padre, Madre, Tutor, etc.
+            $table->string('relationship_type', 100); // Padre, Madre, Tutor, Abuelo, etc.
             $table->string('first_name', 100);
             $table->string('last_name', 100);
             $table->string('phone', 20);
