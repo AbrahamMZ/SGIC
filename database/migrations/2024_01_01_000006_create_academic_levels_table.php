@@ -42,7 +42,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE academic_levels DROP CONSTRAINT IF EXISTS check_academic_levels_is_active");
+        // Eliminar restricción CHECK solo si existe (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE academic_levels DROP CONSTRAINT check_academic_levels_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('academic_levels');
     }
 };

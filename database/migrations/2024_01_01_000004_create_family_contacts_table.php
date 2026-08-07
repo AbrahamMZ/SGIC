@@ -46,10 +46,23 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT IF EXISTS check_family_contacts_relationship_type");
-        DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT IF EXISTS check_family_contacts_is_emergency_contact");
-        DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT IF EXISTS check_family_contacts_is_primary_contact");
-        DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT IF EXISTS check_family_contacts_is_active");
+        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_relationship_type");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_emergency_contact");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_primary_contact");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE family_contacts DROP CONSTRAINT check_family_contacts_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('family_contacts');
     }
 };

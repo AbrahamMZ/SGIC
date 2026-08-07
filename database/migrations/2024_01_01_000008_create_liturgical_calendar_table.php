@@ -47,9 +47,19 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT IF EXISTS check_liturgical_calendar_event_type");
-        DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT IF EXISTS check_liturgical_calendar_is_recurring");
-        DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT IF EXISTS check_liturgical_calendar_is_active");
+        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_event_type");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_is_recurring");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE liturgical_calendar DROP CONSTRAINT check_liturgical_calendar_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('liturgical_calendar');
     }
 };

@@ -44,9 +44,19 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_document_type");
-        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_is_valid");
-        DB::statement("ALTER TABLE documents DROP CONSTRAINT IF EXISTS check_documents_is_active");
+        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_document_type");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_is_valid");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE documents DROP CONSTRAINT check_documents_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('documents');
     }
 };

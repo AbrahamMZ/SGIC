@@ -42,7 +42,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE users DROP CONSTRAINT IF EXISTS check_users_is_active");
+        // Eliminar restricción CHECK solo si existe (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE users DROP CONSTRAINT check_users_is_active");
+        } catch (\Exception $e) {
+            // La restricción no existe, continuar silenciosamente
+        }
+        
         Schema::dropIfExists('users');
     }
 };

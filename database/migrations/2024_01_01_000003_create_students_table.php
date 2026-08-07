@@ -53,9 +53,19 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE students DROP CONSTRAINT IF EXISTS check_students_gender");
-        DB::statement("ALTER TABLE students DROP CONSTRAINT IF EXISTS check_students_is_baptized");
-        DB::statement("ALTER TABLE students DROP CONSTRAINT IF EXISTS check_students_is_active");
+        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_gender");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_is_baptized");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE students DROP CONSTRAINT check_students_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('students');
     }
 };
