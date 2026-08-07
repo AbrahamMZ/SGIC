@@ -133,6 +133,49 @@
             background-color: #b91c1c;
         }
         
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.375rem;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.625rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            font-size: 0.9375rem;
+            color: #1f2937;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #1e40af;
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+        }
+        
+        .form-input-sm, .form-select-sm {
+            padding: 0.5rem 0.625rem;
+            font-size: 0.875rem;
+        }
+        
         table {
             width: 100%;
             border-collapse: collapse;
@@ -143,19 +186,39 @@
         }
         
         th, td {
-            padding: 0.75rem 1rem;
+            padding: 1rem 1.25rem;
             text-align: left;
             border-bottom: 1px solid #e5e7eb;
+            font-size: 0.9375rem;
         }
         
         th {
             background-color: #f9fafb;
             font-weight: 600;
             color: #374151;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
         
         tr:hover {
             background-color: #f9fafb;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.25rem;
+            font-size: 0.8125rem;
+            font-weight: 500;
+        }
+        
+        .text-muted {
+            color: #6b7280;
+        }
+        
+        .text-small {
+            font-size: 0.875rem;
         }
     </style>
     

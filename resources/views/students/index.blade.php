@@ -5,7 +5,7 @@
 @section('content')
 <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1 style="color: #1e40af;">Estudiantes</h1>
+        <h1 style="color: #1e40af; font-size: 1.75rem; font-weight: 600;">Estudiantes</h1>
         @if(auth()->user()->role === 'admin' || auth()->user()->role === 'secretario' || auth()->user()->role === 'catequista')
             <a href="{{ route('students.create') }}" class="btn btn-primary">
                 + Nuevo Estudiante
@@ -15,25 +15,25 @@
 
     <!-- Filtros -->
     <div class="card" style="margin-bottom: 2rem;">
-        <form action="{{ route('students.index') }}" method="GET" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+        <form action="{{ route('students.index') }}" method="GET" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
             <div>
-                <label for="search" style="display: block; font-size: 0.875rem; color: #374151; margin-bottom: 0.25rem;">Buscar</label>
+                <label for="search" class="form-label">Buscar</label>
                 <input 
                     type="text" 
                     id="search" 
                     name="search" 
                     value="{{ request('search') }}" 
                     placeholder="Nombre, apellido, email..."
-                    style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem;"
+                    class="form-input"
                 >
             </div>
             
             <div>
-                <label for="gender" style="display: block; font-size: 0.875rem; color: #374151; margin-bottom: 0.25rem;">Género</label>
+                <label for="gender" class="form-label">Género</label>
                 <select 
                     id="gender" 
                     name="gender" 
-                    style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem;"
+                    class="form-select"
                 >
                     <option value="">Todos</option>
                     <option value="M" {{ request('gender') === 'M' ? 'selected' : '' }}>Masculino</option>
@@ -42,11 +42,11 @@
             </div>
             
             <div>
-                <label for="is_active" style="display: block; font-size: 0.875rem; color: #374151; margin-bottom: 0.25rem;">Estado</label>
+                <label for="is_active" class="form-label">Estado</label>
                 <select 
                     id="is_active" 
                     name="is_active" 
-                    style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem;"
+                    class="form-select"
                 >
                     <option value="">Todos</option>
                     <option value="1" {{ request('is_active') === '1' ? 'selected' : '' }}>Activos</option>
@@ -54,9 +54,9 @@
                 </select>
             </div>
             
-            <div style="display: flex; align-items: flex-end;">
-                <button type="submit" class="btn btn-primary" style="margin-right: 0.5rem;">Filtrar</button>
-                <a href="{{ route('students.index') }}" class="btn" style="background-color: #6b7280; color: white;">Limpiar</a>
+            <div style="display: flex; align-items: flex-end; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a href="{{ route('students.index') }}" class="btn btn-secondary">Limpiar</a>
             </div>
         </form>
     </div>
@@ -86,7 +86,7 @@
                                 <strong>{{ $student->full_name }}</strong>
                             </td>
                             <td>
-                                <span style="display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; background-color: {{ $student->gender === 'M' ? '#dbeafe' : '#fce7f3' }}; color: #374151;">
+                                <span class="badge" style="background-color: {{ $student->gender === 'M' ? '#dbeafe' : '#fce7f3' }}; color: #374151;">
                                     {{ $student->gender === 'M' ? 'M' : 'F' }}
                                 </span>
                             </td>
@@ -97,32 +97,32 @@
                             <td>{{ $student->email ?? '-' }}</td>
                             <td>
                                 @if($student->is_baptized)
-                                    <span style="color: #059669;">✓ Sí</span>
+                                    <span style="color: #059669; font-weight: 500;">✓ Sí</span>
                                 @else
-                                    <span style="color: #dc2626;">✗ No</span>
+                                    <span style="color: #dc2626; font-weight: 500;">✗ No</span>
                                 @endif
                             </td>
                             <td>
                                 @if($student->is_active)
-                                    <span style="display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; background-color: #d1fae5; color: #065f46;">
+                                    <span class="badge" style="background-color: #d1fae5; color: #065f46;">
                                         Activo
                                     </span>
                                 @else
-                                    <span style="display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; background-color: #fee2e2; color: #991b1b;">
+                                    <span class="badge" style="background-color: #fee2e2; color: #991b1b;">
                                         Inactivo
                                     </span>
                                 @endif
                             </td>
                             <td style="text-align: right;">
-                                <a href="{{ route('students.show', $student) }}" class="btn" style="background-color: #3b82f6; color: white; padding: 0.25rem 0.5rem; font-size: 0.75rem;">Ver</a>
+                                <a href="{{ route('students.show', $student) }}" class="btn btn-sm" style="background-color: #3b82f6; color: white;">Ver</a>
                                 @if(auth()->user()->role === 'admin' || auth()->user()->role === 'secretario')
-                                    <a href="{{ route('students.edit', $student) }}" class="btn" style="background-color: #f59e0b; color: white; padding: 0.25rem 0.5rem; font-size: 0.75rem;">Editar</a>
+                                    <a href="{{ route('students.edit', $student) }}" class="btn btn-sm" style="background-color: #f59e0b; color: white;">Editar</a>
                                 @endif
                                 @if(auth()->user()->role === 'admin')
                                     <form action="{{ route('students.destroy', $student) }}" method="POST" style="display: inline;" onsubmit="return confirm('¿Está seguro de desactivar este estudiante?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">Desactivar</button>
+                                        <button type="submit" class="btn btn-sm btn-danger">Desactivar</button>
                                     </form>
                                 @endif
                             </td>
