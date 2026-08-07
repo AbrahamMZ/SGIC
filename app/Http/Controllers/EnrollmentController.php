@@ -63,11 +63,36 @@ class EnrollmentController extends Controller
 
         $enrollments = $query->paginate(15);
 
+        // Datos para los filtros
+        if ($user->role === 'admin') {
+            $students = Student::where('is_active', true)
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get();
+            $parishes = Parish::where('is_active', true)
+                ->orderBy('name')
+                ->get();
+        } else {
+            $students = Student::where('is_active', true)
+                ->where('parish_id', $user->parish_id ?? 0)
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get();
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
+        
+        $academicLevels = AcademicLevel::where('is_active', true)
+            ->orderBy('grade')
+            ->orderBy('level')
+            ->get();
+
         if ($request->wantsJson()) {
             return response()->json($enrollments);
         }
 
-        return view('enrollments.index', compact('enrollments'));
+        return view('enrollments.index', compact('enrollments', 'students', 'academicLevels', 'parishes'));
     }
 
     /**
