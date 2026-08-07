@@ -43,8 +43,15 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS check_enrollments_status");
-        DB::statement("ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS check_enrollments_is_active");
+        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE enrollments DROP CONSTRAINT check_enrollments_status");
+        } catch (\Exception $e) {}
+        
+        try {
+            DB::statement("ALTER TABLE enrollments DROP CONSTRAINT check_enrollments_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('enrollments');
     }
 };

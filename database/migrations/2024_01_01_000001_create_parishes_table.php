@@ -37,7 +37,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE parishes DROP CONSTRAINT IF EXISTS check_parishes_is_active");
+        // Eliminar restricción CHECK solo si existe (compatible con MySQL)
+        try {
+            DB::statement("ALTER TABLE parishes DROP CONSTRAINT check_parishes_is_active");
+        } catch (\Exception $e) {}
+        
         Schema::dropIfExists('parishes');
     }
 };

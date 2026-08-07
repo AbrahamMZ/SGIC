@@ -1,113 +1,42 @@
-# Compiled and build artifacts
-*.pyc
-__pycache__/
-*.o
-*.obj
-*.class
-*.exe
-*.dll
-*.so
-*.a
-*.out
-
-# Dependencies
-node_modules/
-venv/
-.venv/
-.env
-.env.local
-*.env.*
-
-# Logs and temp files
-*.log
-*.tmp
-*.swp
-
-# Editors
-.vscode/
-.idea/
-
-# Build directories
-dist/
-build/
-target/
-.gradle/
-
-# Python specific
-*.pyc
-__pycache__/
-*.pyo
-*.pyd
-.Python
-*.so
-.coverage
-coverage/
-htmlcov/
-.mypy_cache/
-.pytest_cache/
-.tox/
-.nox/
-
-# PHP specific
+```
+# Laravel-specific ignores
 vendor/
 composer.lock
-*.phar
+.env
+.env.*
+!.env.example
 
-# Database
-*.db
-*.sqlite
-*.sqlite3
+# Build artifacts
+/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# OS generated
-.DS_Store
-Thumbs.db
-ehthumbs.db
-Icon?
-.directory
-.Trashes
-*.nib
-*~.nib
-*~
-.DS_Store?
-._*
-.Spotlight-V100
-.Trash
-ehthumbs.db
-Thumbs.db
-desktop.ini
-*.tmp
-*.temp
-*.bak
-*.backup
+# PHP related
+*.php~
+*.php.bak
+*.swp
+
+# Laravel storage and cache
+/storage/logs/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/views/
+/bootstrap/cache/
+
+# IDE
+.vscode/
+.idea/
 *.swp
 *.swo
-*~$
-*.#
-*#
-*.orig
-*.rej
-*.BAK
-*.BACKUP*
-*.bak*
-*.backup*
-*.old*
-*.OLD*
-*.orig*
-*.rej*
-*.swp*
-*.swo*
-*~$*
-*.#*
-*#*
-*.orig*
-*.rej*
-*.tmp*
-*.temp*
-*.bak*
-*.backup*
-*.old*
-*.OLD*
-*.orig*
-*.rej*
-*.swp*
-*.swo*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+```
