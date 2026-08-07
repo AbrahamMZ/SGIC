@@ -81,10 +81,5 @@ class EnrollmentSeeder extends Seeder
                 );
             }
         }
-
-        // Crear inscripciones adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            Enrollment::factory()->count(15)->create();
-        }
     }
 }

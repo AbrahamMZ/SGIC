@@ -84,10 +84,5 @@ class LiturgicalCalendarSeeder extends Seeder
                 ]);
             }
         }
-
-        // Crear eventos adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            LiturgicalCalendar::factory()->count(10)->create();
-        }
     }
 }

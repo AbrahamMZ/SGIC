@@ -80,10 +80,5 @@ class FamilyContactSeeder extends Seeder
                 ]);
             }
         }
-
-        // Crear contactos adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            FamilyContact::factory()->count(10)->create();
-        }
     }
 }

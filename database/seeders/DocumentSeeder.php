@@ -99,10 +99,5 @@ class DocumentSeeder extends Seeder
                 ]);
             }
         }
-
-        // Crear documentos adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            Document::factory()->count(10)->create();
-        }
     }
 }
