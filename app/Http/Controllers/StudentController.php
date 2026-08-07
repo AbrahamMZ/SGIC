@@ -24,9 +24,16 @@ class StudentController extends Controller
      */
     public function index(Request $request)
     {
+        $user = $request->user();
+        
         $query = Student::with(['parish', 'familyContacts', 'documents'])
             ->orderBy('last_name', 'asc')
             ->orderBy('first_name', 'asc');
+
+        // Filtrar por parroquia según el rol del usuario
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where('parish_id', $user->parish_id);
+        }
 
         // Filtros opcionales
         if ($request->filled('search')) {
@@ -39,7 +46,7 @@ class StudentController extends Controller
             });
         }
 
-        if ($request->filled('parish_id')) {
+        if ($request->filled('parish_id') && $user->role === 'admin') {
             $query->where('parish_id', $request->parish_id);
         }
 
@@ -65,11 +72,22 @@ class StudentController extends Controller
     /**
      * Show the form for creating a new student.
      *
+     * @param Request $request
      * @return View
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        
+        // Si es admin, muestra todas las parroquias activas
+        // Si es secretario o catequista, muestra solo su parroquia asignada
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
         
         return view('students.create', compact('parishes'));
     }
@@ -172,12 +190,23 @@ class StudentController extends Controller
     /**
      * Show the form for editing the specified student.
      *
+     * @param Request $request
      * @param Student $student
      * @return View
      */
-    public function edit(Student $student): View
+    public function edit(Request $request, Student $student): View
     {
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        $user = $request->user();
+        
+        // Si es admin, muestra todas las parroquias activas
+        // Si es secretario o catequista, muestra solo su parroquia asignada
+        if ($user->role === 'admin') {
+            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $parishes = $user->parish_id 
+                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
+                : collect();
+        }
         
         return view('students.edit', compact('student', 'parishes'));
     }
