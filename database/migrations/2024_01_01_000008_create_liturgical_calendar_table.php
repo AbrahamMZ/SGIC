@@ -23,9 +23,9 @@ return new class extends Migration
             $table->string('location', 255)->nullable();
             $table->text('description')->nullable();
             $table->foreignId('responsible_user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->tinyInteger('is_recurring')->default(0);
+            $table->boolean('is_recurring')->default(false);
             $table->string('recurrence_pattern', 50)->nullable();
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices

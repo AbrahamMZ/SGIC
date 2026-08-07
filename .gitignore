@@ -1,20 +1,26 @@
 ```
-# Laravel-specific ignores
+# Dependency directories
 vendor/
-composer.lock
-.env
-.env.*
-!.env.example
+node_modules/
 
-# Build and cache directories
+# Laravel specific
 bootstrap/cache/
 storage/framework/cache/
 storage/framework/sessions/
 storage/framework/views/
 public/storage/
 
+# Environment
+.env
+.env.local
+.env.*
+
 # Logs
-storage/logs/
+*.log
+
+# Temporary files
+*.tmp
+*.temp
 
 # IDE
 .vscode/
@@ -26,7 +32,33 @@ storage/logs/
 .DS_Store
 Thumbs.db
 
-# Temporary files
-*.tmp
-*.temp
+# Compiled files
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.pyc
+__pycache__/
+
+# Build artifacts
+dist/
+build/
+target/
+coverage/
+htmlcov/
+.coverage
+
+# Package managers
+.npm/
+.yarn/
+.pnpm-store/
+.bower-cache/
+.bower-registry/
+.bower-tmp/
+
+# Testing
+.phpunit.result.cache
+.phpspec/
 ```

@@ -15,16 +15,16 @@ return new class extends Migration
         Schema::create('family_contacts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->string('relationship_type', 50);
+            $table->string('relationship_type', 50); // Padre, Madre, Tutor, etc.
             $table->string('first_name', 100);
             $table->string('last_name', 100);
             $table->string('phone', 20);
             $table->string('email', 255)->nullable();
             $table->text('address')->nullable();
             $table->string('occupation', 255)->nullable();
-            $table->tinyInteger('is_emergency_contact')->default(0);
-            $table->tinyInteger('is_primary_contact')->default(1);
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_emergency_contact')->default(false);
+            $table->boolean('is_primary_contact')->default(true);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices

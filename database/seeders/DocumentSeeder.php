@@ -35,7 +35,7 @@ class DocumentSeeder extends Seeder
                         'issue_date' => $student->baptism_date ?? fake()->dateTimeBetween('-10 years', '-5 years'),
                         'expiry_date' => null, // Los documentos de bautismo no expiran
                         'issuing_entity' => $student->baptism_parish ?? 'Parroquia de Origen',
-                        'file_path' => null,
+                        'file_path' => 'documents/bautismo/' . fake()->uuid() . '.pdf',
                         'observation' => 'Certificado de Bautismo',
                         'is_valid' => true,
                         'is_active' => true,
@@ -48,15 +48,15 @@ class DocumentSeeder extends Seeder
                 Document::firstOrCreate(
                     [
                         'student_id' => $student->id,
-                        'document_type' => 'Primera Comunión',
+                        'document_type' => 'Primera Comunion',
                     ],
                     [
                         'document_number' => fake()->numerify('PC-########'),
                         'issue_date' => $student->first_communion_date,
                         'expiry_date' => null,
                         'issuing_entity' => fake()->company() . ' Parish',
-                        'file_path' => null,
-                        'observation' => 'Certificado de Primera Comunión',
+                        'file_path' => 'documents/comunion/' . fake()->uuid() . '.pdf',
+                        'observation' => 'Certificado de Primera Comunion',
                         'is_valid' => true,
                         'is_active' => true,
                     ]
@@ -68,15 +68,15 @@ class DocumentSeeder extends Seeder
                 Document::firstOrCreate(
                     [
                         'student_id' => $student->id,
-                        'document_type' => 'Confirmación',
+                        'document_type' => 'Confirmacion',
                     ],
                     [
                         'document_number' => fake()->numerify('CONF-########'),
                         'issue_date' => $student->confirmation_date,
                         'expiry_date' => null,
                         'issuing_entity' => fake()->company() . ' Parish',
-                        'file_path' => null,
-                        'observation' => 'Certificado de Confirmación',
+                        'file_path' => 'documents/confirmacion/' . fake()->uuid() . '.pdf',
+                        'observation' => 'Certificado de Confirmacion',
                         'is_valid' => true,
                         'is_active' => true,
                     ]
@@ -92,7 +92,7 @@ class DocumentSeeder extends Seeder
                     'issue_date' => fake()->dateTimeBetween('-2 years', 'now'),
                     'expiry_date' => fake()->optional(0.5)->dateTimeBetween('+6 months', '+2 years'),
                     'issuing_entity' => fake()->company(),
-                    'file_path' => null,
+                    'file_path' => 'documents/otros/' . fake()->uuid() . '.pdf',
                     'observation' => fake()->optional()->sentence(),
                     'is_valid' => true,
                     'is_active' => true,
