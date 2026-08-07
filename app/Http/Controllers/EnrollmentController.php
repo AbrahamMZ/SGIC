@@ -216,7 +216,12 @@ class EnrollmentController extends Controller
             return response()->json($enrollment);
         }
 
-        return view('enrollments.show', compact('enrollment'));
+        // Cargar datos adicionales para la vista
+        $students = Student::where('is_active', true)->orderBy('last_name')->orderBy('first_name')->get();
+        $academicLevels = AcademicLevel::where('is_active', true)->orderBy('level_name')->orderBy('level_code')->get();
+        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+
+        return view('enrollments.show', compact('enrollment', 'students', 'academicLevels', 'parishes'));
     }
 
     /**

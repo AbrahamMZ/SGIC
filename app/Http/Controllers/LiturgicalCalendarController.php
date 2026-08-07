@@ -175,7 +175,11 @@ class LiturgicalCalendarController extends Controller
             return response()->json($liturgicalCalendar);
         }
 
-        return view('liturgical-calendar.show', compact('liturgicalCalendar'));
+        // Cargar parroquias y usuarios para posibles acciones
+        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        $users = User::where('is_active', true)->orderBy('last_name')->orderBy('name')->get();
+
+        return view('liturgical-calendar.show', compact('liturgicalCalendar', 'parishes', 'users'));
     }
 
     /**
