@@ -59,10 +59,5 @@ class ParishSeeder extends Seeder
         foreach ($parishes as $parish) {
             Parish::firstOrCreate(['email' => $parish['email']], $parish);
         }
-
-        // Crear parroquias adicionales con factory si se necesitan más (solo en entorno local)
-        if (config('app.env') === 'local') {
-            Parish::factory()->count(5)->create();
-        }
     }
 }

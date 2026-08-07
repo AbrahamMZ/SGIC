@@ -110,10 +110,5 @@ class StudentSeeder extends Seeder
                 array_merge($student, ['parish_id' => $parishId])
             );
         }
-
-        // Crear estudiantes adicionales con factory si estamos en entorno local
-        if (config('app.env') === 'local') {
-            Student::factory()->count(20)->create(['parish_id' => $parishId]);
-        }
     }
 }
