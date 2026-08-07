@@ -42,7 +42,7 @@
                     <option value="">Todos</option>
                     @foreach($academicLevels ?? [] as $level)
                         <option value="{{ $level->id }}" {{ request('academic_level_id') == $level->id ? 'selected' : '' }}>
-                            {{ $level->grade }} - {{ $level->level }}
+                            {{ $level->level_name }} - {{ $level->level_code }}
                         </option>
                     @endforeach
                 </select>
@@ -124,7 +124,7 @@
                             <td>{{ $enrollment->parish?->name ?? 'N/A' }}</td>
                             <td>
                                 @if($enrollment->academicLevel)
-                                    {{ $enrollment->academicLevel->grade }} - {{ $enrollment->academicLevel->level }}
+                                    {{ $enrollment->academicLevel->level_name }} - {{ $enrollment->academicLevel->level_code }}
                                 @else
                                     <span style="color: #6b7280;">N/A</span>
                                 @endif
