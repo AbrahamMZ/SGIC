@@ -1,36 +1,20 @@
-# Dependencies
+```
+# Laravel-specific ignores
 vendor/
 composer.lock
-
-# Environment
 .env
-.env.local
 .env.*
 !.env.example
 
-# Logs
-*.log
-storage/logs/
-
-# Cache
+# Build and cache directories
 bootstrap/cache/
 storage/framework/cache/
 storage/framework/sessions/
 storage/framework/views/
+public/storage/
 
-# Database
-database/seeds/
-database/factories/
-
-# Assets
-public/css/app.css
-public/js/app.js
-public/mix-manifest.json
-
-# Testing
-.phpunit.result.cache
-.phpunit.xml
-tests/_output/
+# Logs
+storage/logs/
 
 # IDE
 .vscode/
@@ -42,8 +26,7 @@ tests/_output/
 .DS_Store
 Thumbs.db
 
-# Build artifacts
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Temporary files
+*.tmp
+*.temp
+```

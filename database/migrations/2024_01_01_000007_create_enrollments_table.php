@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreignId('parish_id')->constrained('parishes')->cascadeOnDelete();
             $table->date('enrollment_date');
             $table->string('school_year', 9);
-            $table->enum('status', ['active', 'inactive', 'graduated', 'transferred', 'dropped_out']);
+            $table->string('status', 50)->default('active');
             $table->text('observation')->nullable();
             $table->tinyInteger('is_active')->default(1);
             $table->timestamps();
@@ -32,10 +32,6 @@ return new class extends Migration
             $table->index('status');
             $table->index('is_active');
         });
-
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE enrollments ADD CONSTRAINT check_enrollments_status CHECK (status IN ('active','inactive','graduated','transferred','dropped_out'))");
-        DB::statement("ALTER TABLE enrollments ADD CONSTRAINT check_enrollments_is_active CHECK (is_active IN (0,1))");
     }
 
     /**
@@ -43,15 +39,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Eliminar restricciones CHECK solo si existen (compatible con MySQL)
-        try {
-            DB::statement("ALTER TABLE enrollments DROP CONSTRAINT check_enrollments_status");
-        } catch (\Exception $e) {}
-        
-        try {
-            DB::statement("ALTER TABLE enrollments DROP CONSTRAINT check_enrollments_is_active");
-        } catch (\Exception $e) {}
-        
         Schema::dropIfExists('enrollments');
     }
 };
