@@ -19,7 +19,8 @@ return new class extends Migration
             $table->string('last_name', 255);
             $table->string('email', 255)->unique();
             $table->string('password', 255);
-            $table->enum('role', ['admin', 'catechist', 'secretary', 'treasurer', 'coordinator']);
+            // Se cambió de ENUM a STRING para permitir valores libres como 'admin', 'secretario', 'parroco', 'usuario', etc.
+            $table->string('role', 50);
             $table->tinyInteger('is_active')->default(1);
             $table->rememberToken();
             $table->timestamps();
@@ -30,8 +31,8 @@ return new class extends Migration
             $table->index('is_active');
         });
 
-        // Restricciones CHECK
-        DB::statement("ALTER TABLE users ADD CONSTRAINT check_users_role CHECK (role IN ('admin','catechist','secretary','treasurer','coordinator'))");
+        // Restricciones CHECK - Eliminada la restricción de role para permitir texto libre
+        // Solo mantenemos la restricción para is_active
         DB::statement("ALTER TABLE users ADD CONSTRAINT check_users_is_active CHECK (is_active IN (0,1))");
     }
 
@@ -40,7 +41,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE users DROP CONSTRAINT IF EXISTS check_users_role");
         DB::statement("ALTER TABLE users DROP CONSTRAINT IF EXISTS check_users_is_active");
         Schema::dropIfExists('users');
     }

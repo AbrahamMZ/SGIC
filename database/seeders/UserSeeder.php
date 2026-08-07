@@ -29,7 +29,7 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // Crear usuario secretario
+        // Crear usuario secretario (ahora compatible con la columna role como STRING)
         User::firstOrCreate(
             ['email' => 'secretario@sigc.local'],
             [
@@ -37,7 +37,7 @@ class UserSeeder extends Seeder
                 'name' => 'María',
                 'last_name' => 'González',
                 'password' => Hash::make('secretario123'),
-                'role' => 'secretario',
+                'role' => 'secretario',  // Valor ahora válido sin restricciones ENUM
                 'is_active' => true,
             ]
         );
@@ -59,7 +59,7 @@ class UserSeeder extends Seeder
                     'name' => $catequist['name'],
                     'last_name' => $catequist['last_name'],
                     'password' => Hash::make('catequista123'),
-                    'role' => 'catequista',
+                    'role' => 'catequista',  // Valor ahora válido sin restricciones ENUM
                     'is_active' => true,
                 ]
             );
