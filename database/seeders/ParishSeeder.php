@@ -15,6 +15,7 @@ class ParishSeeder extends Seeder
         // Crear parroquias demo
         $parishes = [
             [
+                'code' => 'SJO-001',
                 'name' => 'San José Obrero',
                 'address' => 'Calle Principal #123, Centro',
                 'phone' => '+1-555-0101',
@@ -22,6 +23,7 @@ class ParishSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'code' => 'SMM-002',
                 'name' => 'Santa María Madre de Dios',
                 'address' => 'Avenida Las Flores #456, Zona Norte',
                 'phone' => '+1-555-0102',
@@ -29,6 +31,7 @@ class ParishSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'code' => 'SPA-003',
                 'name' => 'San Pedro Apóstol',
                 'address' => 'Calle del Mar #789, Costa Verde',
                 'phone' => '+1-555-0103',
@@ -36,6 +39,7 @@ class ParishSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'code' => 'NSG-004',
                 'name' => 'Nuestra Señora de Guadalupe',
                 'address' => 'Boulevard Esperanza #321, Barrio Nuevo',
                 'phone' => '+1-555-0104',
@@ -43,6 +47,7 @@ class ParishSeeder extends Seeder
                 'is_active' => true,
             ],
             [
+                'code' => 'SCJ-005',
                 'name' => 'Sagrado Corazón de Jesús',
                 'address' => 'Plaza Central #555, Ciudad Vieja',
                 'phone' => '+1-555-0105',
