@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('last_name', 100);
             $table->string('second_last_name', 100)->nullable();
             $table->date('date_of_birth');
-            $table->string('gender', 1);
+            $table->enum('gender', ['M', 'F']);
             $table->text('address')->nullable();
             $table->string('phone', 20)->nullable();
             $table->string('email', 255)->nullable();
@@ -29,8 +29,8 @@ return new class extends Migration
             $table->date('first_communion_date')->nullable();
             $table->date('confirmation_date')->nullable();
             $table->string('photo_path', 500)->nullable();
-            $table->tinyInteger('is_baptized')->default(0);
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_baptized')->default(false);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices

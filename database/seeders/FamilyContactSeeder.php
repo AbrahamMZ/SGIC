@@ -23,19 +23,18 @@ class FamilyContactSeeder extends Seeder
 
         // Crear contactos familiares para cada estudiante
         foreach ($students as $student) {
-            // Contacto primario (Padre o Madre)
+            // Contacto primario (Padre)
             FamilyContact::firstOrCreate(
                 [
                     'student_id' => $student->id,
-                    'relationship_type' => 'father',
-                    'phone' => fake()->phoneNumber(),
+                    'relationship_type' => 'Padre',
                 ],
                 [
                     'first_name' => fake()->firstNameMale(),
                     'last_name' => fake()->lastName(),
                     'phone' => fake()->phoneNumber(),
                     'email' => fake()->safeEmail(),
-                    'address' => $student->address,
+                    'address' => $student->address ?? fake()->address(),
                     'occupation' => fake()->jobTitle(),
                     'is_emergency_contact' => true,
                     'is_primary_contact' => true,
@@ -47,15 +46,14 @@ class FamilyContactSeeder extends Seeder
             FamilyContact::firstOrCreate(
                 [
                     'student_id' => $student->id,
-                    'relationship_type' => 'mother',
-                    'phone' => fake()->phoneNumber(),
+                    'relationship_type' => 'Madre',
                 ],
                 [
                     'first_name' => fake()->firstNameFemale(),
                     'last_name' => fake()->lastName(),
                     'phone' => fake()->phoneNumber(),
                     'email' => fake()->safeEmail(),
-                    'address' => $student->address,
+                    'address' => $student->address ?? fake()->address(),
                     'occupation' => fake()->jobTitle(),
                     'is_emergency_contact' => false,
                     'is_primary_contact' => false,
@@ -67,7 +65,7 @@ class FamilyContactSeeder extends Seeder
             if (fake()->boolean(40)) {
                 FamilyContact::create([
                     'student_id' => $student->id,
-                    'relationship_type' => fake()->randomElement(['grandparent', 'guardian']),
+                    'relationship_type' => fake()->randomElement(['Abuelo', 'Tio', 'Tutor']),
                     'first_name' => fake()->firstName(),
                     'last_name' => fake()->lastName(),
                     'phone' => fake()->phoneNumber(),

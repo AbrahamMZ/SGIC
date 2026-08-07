@@ -21,7 +21,7 @@ return new class extends Migration
             $table->integer('duration_years')->default(1);
             $table->integer('min_age')->nullable();
             $table->integer('max_age')->nullable();
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices

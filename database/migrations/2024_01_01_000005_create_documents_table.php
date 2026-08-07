@@ -15,15 +15,15 @@ return new class extends Migration
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->string('document_type', 50);
+            $table->string('document_type', 50); // Bautismo, Primera Comunión, Confirmación, etc.
             $table->string('document_number', 100)->nullable();
             $table->date('issue_date')->nullable();
             $table->date('expiry_date')->nullable();
             $table->string('issuing_entity', 255)->nullable();
-            $table->string('file_path', 500);
+            $table->string('file_path', 500)->nullable();
             $table->text('observation')->nullable();
-            $table->tinyInteger('is_valid')->default(0);
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_valid')->default(false);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices

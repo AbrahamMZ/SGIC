@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('school_year', 9);
             $table->string('status', 50)->default('active');
             $table->text('observation')->nullable();
-            $table->tinyInteger('is_active')->default(1);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             // Índices
