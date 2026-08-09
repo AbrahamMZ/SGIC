@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DocumentSeeder::class,
             EnrollmentSeeder::class,
             LiturgicalCalendarSeeder::class,
+            EvaluationCategorySeeder::class,
         ]);
 
         $this->command->info('✅ ¡Seed completado exitosamente!');
@@ -35,6 +36,7 @@ class DatabaseSeeder extends Seeder
         $this->command->info('  - Documentos: ' . \App\Models\Document::count());
         $this->command->info('  - Inscripciones: ' . \App\Models\Enrollment::count());
         $this->command->info('  - Eventos del Calendario Litúrgico: ' . \App\Models\LiturgicalCalendar::count());
+        $this->command->info('  - Categorías de evaluación: ' . \App\Models\EvaluationCategory::count());
         
         $this->command->info('');
         $this->command->info('🔐 Credenciales de acceso por defecto:');

@@ -2,17 +2,31 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * Roles available for user management in this iteration.
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_ROLES = [
+        'admin',
+        'secretario',
+        'catequista',
+        'tesorera',
+        'padre',
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -69,11 +83,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Scope a query to only include users with a specific role.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $role
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeRole($query, string $role)
+    public function scopeRole(Builder $query, string $role): Builder
     {
         return $query->where('role', $role);
     }
@@ -81,10 +94,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Scope a query to only include active users.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder<User>  $query
+     * @return Builder<User>
      */
-    public function scopeActive($query)
+    public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', 1);
     }

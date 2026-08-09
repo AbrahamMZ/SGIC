@@ -5,6 +5,11 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\LiturgicalCalendarController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ParishController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\EvaluationCategoryController;
+use App\Http\Controllers\EvaluationController;
+use App\Http\Controllers\EligibilityController;
 use App\Http\Controllers\Auth\LoginController;
 
 /*
@@ -20,7 +25,9 @@ use App\Http\Controllers\Auth\LoginController;
 
 // Ruta de inicio
 Route::get('/', function () {
-    return view('welcome');
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
 })->name('home');
 
 // Rutas de autenticación (requieren paquete laravel/ui o Breeze/Jetstream)
@@ -108,6 +115,83 @@ Route::middleware(['auth'])->group(function () {
 
     /*
     |------------------------------------------------------------------
+    | Módulo de Parroquias (Solo Admin)
+    |------------------------------------------------------------------
+    */
+    Route::middleware(['role:admin'])->prefix('parishes')->name('parishes.')->group(function () {
+        Route::get('/', [ParishController::class, 'index'])->name('index');
+        Route::get('/create', [ParishController::class, 'create'])->name('create');
+        Route::post('/', [ParishController::class, 'store'])->name('store');
+        Route::get('/{parish}', [ParishController::class, 'show'])->name('show');
+        Route::get('/{parish}/edit', [ParishController::class, 'edit'])->name('edit');
+        Route::put('/{parish}', [ParishController::class, 'update'])->name('update');
+        Route::delete('/{parish}', [ParishController::class, 'destroy'])->name('destroy');
+        Route::delete('/{parish}/force', [ParishController::class, 'forceDelete'])
+            ->name('force-delete');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Usuarios (Solo Admin)
+    |------------------------------------------------------------------
+    */
+    Route::middleware(['role:admin'])->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::get('/create', [UserController::class, 'create'])->name('create');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::get('/{user}', [UserController::class, 'show'])->name('show');
+        Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
+        Route::put('/{user}', [UserController::class, 'update'])->name('update');
+        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::delete('/{user}/force', [UserController::class, 'forceDelete'])
+            ->name('force-delete');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Categorías de Evaluación
+    |------------------------------------------------------------------
+    | Roles permitidos: admin, secretario
+    */
+    Route::middleware(['role:admin,secretario'])->prefix('evaluation-categories')->name('evaluation-categories.')->group(function () {
+        Route::get('/', [EvaluationCategoryController::class, 'index'])->name('index');
+        Route::get('/create', [EvaluationCategoryController::class, 'create'])->name('create');
+        Route::post('/', [EvaluationCategoryController::class, 'store'])->name('store');
+        Route::get('/{evaluation_category}/edit', [EvaluationCategoryController::class, 'edit'])->name('edit');
+        Route::put('/{evaluation_category}', [EvaluationCategoryController::class, 'update'])->name('update');
+        Route::delete('/{evaluation_category}', [EvaluationCategoryController::class, 'destroy'])->name('destroy');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Evaluaciones
+    |------------------------------------------------------------------
+    | Roles permitidos: admin, secretario, catequista
+    */
+    Route::middleware(['role:admin,secretario,catequista'])->prefix('evaluations')->name('evaluations.')->group(function () {
+        Route::get('/', [EvaluationController::class, 'index'])->name('index');
+        Route::get('/create', [EvaluationController::class, 'create'])->name('create');
+        Route::post('/', [EvaluationController::class, 'store'])->name('store');
+        Route::get('/{evaluation}', [EvaluationController::class, 'show'])->name('show');
+        Route::get('/{evaluation}/edit', [EvaluationController::class, 'edit'])->name('edit');
+        Route::put('/{evaluation}', [EvaluationController::class, 'update'])->name('update');
+        Route::delete('/{evaluation}', [EvaluationController::class, 'destroy'])->name('destroy');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Elegibilidad Sacramental
+    |------------------------------------------------------------------
+    | Roles permitidos: admin, secretario (párroco ≈ admin)
+    */
+    Route::middleware(['role:admin,secretario'])->prefix('eligibility')->name('eligibility.')->group(function () {
+        Route::get('/', [EligibilityController::class, 'index'])->name('index');
+        Route::post('/recompute', [EligibilityController::class, 'recompute'])->name('recompute');
+        Route::get('/{eligibility}', [EligibilityController::class, 'show'])->name('show');
+    });
+
+    /*
+    |------------------------------------------------------------------
     | Módulo de Administración (Solo Admin)
     |------------------------------------------------------------------
     */
@@ -115,10 +199,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', function () {
             return view('admin.dashboard');
         })->name('dashboard');
-        
-        // Aquí irían las rutas para gestión de usuarios, parroquias, etc.
-        // Route::resource('users', UserController::class);
-        // Route::resource('parishes', ParishController::class);
     });
 });
 

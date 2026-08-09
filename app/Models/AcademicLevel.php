@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AcademicLevel extends Model
 {
+    /** @use HasFactory<\Database\Factories\AcademicLevelFactory> */
     use HasFactory;
 
     /**

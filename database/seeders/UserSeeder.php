@@ -59,13 +59,36 @@ class UserSeeder extends Seeder
                     'name' => $catequist['name'],
                     'last_name' => $catequist['last_name'],
                     'password' => Hash::make('catequista123'),
-                    'role' => 'catequista',  // Valor ahora válido sin restricciones ENUM
+                    'role' => 'catequista',
                     'is_active' => true,
                 ]
             );
         }
 
-        // Crear usuarios adicionales si estamos en entorno local
-        // Nota: Los factories se pueden agregar posteriormente si se requiere
+        // Roles permitidos en esta iteración (columna string `role`, sin tabla de permissions):
+        // admin, secretario, catequista, tesorera, padre
+        User::firstOrCreate(
+            ['email' => 'tesorera@sigc.local'],
+            [
+                'parish_id' => $parishId,
+                'name' => 'Rosa',
+                'last_name' => 'Herrera',
+                'password' => Hash::make('tesorera123'),
+                'role' => 'tesorera',
+                'is_active' => true,
+            ]
+        );
+
+        User::firstOrCreate(
+            ['email' => 'padre@sigc.local'],
+            [
+                'parish_id' => $parishId,
+                'name' => 'Miguel',
+                'last_name' => 'Ortega',
+                'password' => Hash::make('padre123'),
+                'role' => 'padre',
+                'is_active' => true,
+            ]
+        );
     }
 }

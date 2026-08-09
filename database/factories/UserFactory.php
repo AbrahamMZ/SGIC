@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Parish;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,21 +26,74 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'parish_id' => Parish::factory(),
+            'name' => fake()->firstName(),
+            'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'catequista',
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Indicate that the user is an admin.
      */
-    public function unverified(): static
+    public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'role' => 'admin',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a secretary.
+     */
+    public function secretario(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'secretario',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a catechist.
+     */
+    public function catequista(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'catequista',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a treasurer.
+     */
+    public function tesorera(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'tesorera',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a priest (padre).
+     */
+    public function padre(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'padre',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is inactive.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
         ]);
     }
 }

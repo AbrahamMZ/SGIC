@@ -1,0 +1,38 @@
+# Contexto de build limpio para Docker
+
+.git
+.gitignore
+.gitattributes
+.cursor
+.vscode
+.idea
+
+# Dependencias (se instalan dentro de la imagen)
+node_modules
+vendor
+public/build
+public/hot
+
+# Entornos y secretos
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Logs y temporales
+*.log
+storage/logs/*.log
+.docker/data
+
+# Docker / CI
+Dockerfile
+docker-compose*.yml
+
+# Documentación y pruebas (no van a la imagen)
+Docs
+tests
+agent-transcripts
+
+# Archivos sueltos de desarrollo
+test_sigc.php
+CHECKLIST_PROGRESO.md
