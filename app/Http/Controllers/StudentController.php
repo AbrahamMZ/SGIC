@@ -2,47 +2,43 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Student;
-use App\Models\Parish;
-use App\Models\FamilyContact;
-use App\Models\Document;
 use App\Http\Requests\Student\StoreStudentRequest;
 use App\Http\Requests\Student\UpdateStudentRequest;
-use Illuminate\Http\RedirectResponse;
+use App\Models\Document;
+use App\Models\FamilyContact;
+use App\Models\Parish;
+use App\Models\Student;
 use Illuminate\Http\JsonResponse;
-use Illuminate\View\View;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class StudentController extends Controller
 {
     /**
      * Display a listing of students.
-     *
-     * @param Request $request
-     * @return View|JsonResponse
      */
-    public function index(Request $request)
+    public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
-        
+
         $query = Student::with(['parish', 'familyContacts', 'documents'])
             ->orderBy('last_name', 'asc')
             ->orderBy('first_name', 'asc');
 
-        // Filtrar por parroquia según el rol del usuario
         if ($user->role !== 'admin' && $user->parish_id) {
             $query->where('parish_id', $user->parish_id);
         }
 
-        // Filtros opcionales
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
-                  ->orWhere('last_name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
             });
         }
 
@@ -54,56 +50,53 @@ class StudentController extends Controller
             $query->where('gender', $request->gender);
         }
 
-        if ($request->boolean('is_active')) {
-            $query->where('is_active', true);
-        } elseif ($request->has('is_active')) {
-            $query->where('is_active', false);
+        if ($request->has('is_active') && $request->input('is_active') !== '' && $request->input('is_active') !== null) {
+            $query->where('is_active', $request->boolean('is_active'));
         }
 
-        $students = $query->paginate(15);
+        $students = $query->paginate(15)->withQueryString();
 
         if ($request->wantsJson()) {
             return response()->json($students);
         }
 
-        return view('students.index', compact('students'));
+        $parishes = $user->role === 'admin'
+            ? Parish::where('is_active', true)->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        return Inertia::render('Students/Index', [
+            'students' => $students,
+            'parishes' => $parishes,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'parish_id' => $request->input('parish_id', ''),
+                'gender' => $request->input('gender', ''),
+                'is_active' => $request->input('is_active', ''),
+            ],
+        ]);
     }
 
     /**
      * Show the form for creating a new student.
-     *
-     * @param Request $request
-     * @return View
      */
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
-        $user = $request->user();
-        
-        // Si es admin, muestra todas las parroquias activas
-        // Si es secretario o catequista, muestra solo su parroquia asignada
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        return view('students.create', compact('parishes'));
+        return Inertia::render('Students/Create', [
+            'parishes' => $this->parishesForUser($request),
+            'defaultParishId' => $request->user()->role === 'admin'
+                ? null
+                : $request->user()->parish_id,
+        ]);
     }
 
     /**
      * Store a newly created student with family contacts and documents in a transaction.
-     *
-     * @param StoreStudentRequest $request
-     * @return RedirectResponse|JsonResponse
      */
-    public function store(StoreStudentRequest $request)
+    public function store(StoreStudentRequest $request): RedirectResponse|JsonResponse
     {
         try {
             DB::beginTransaction();
 
-            // Crear estudiante
             $studentData = $request->only([
                 'parish_id',
                 'first_name',
@@ -125,7 +118,6 @@ class StudentController extends Controller
 
             $student = Student::create($studentData);
 
-            // Crear contactos familiares
             if ($request->has('family_contacts')) {
                 foreach ($request->family_contacts as $contactData) {
                     $contactData['student_id'] = $student->id;
@@ -133,7 +125,6 @@ class StudentController extends Controller
                 }
             }
 
-            // Crear documentos (si existen)
             if ($request->has('documents')) {
                 foreach ($request->documents as $documentData) {
                     $documentData['student_id'] = $student->id;
@@ -153,7 +144,6 @@ class StudentController extends Controller
             return redirect()
                 ->route('students.show', $student)
                 ->with('success', 'Estudiante registrado exitosamente.');
-
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -166,69 +156,52 @@ class StudentController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al registrar el estudiante: ' . $e->getMessage());
+                ->with('error', 'Error al registrar el estudiante: '.$e->getMessage());
         }
     }
 
     /**
      * Display the specified student.
-     *
-     * @param Student $student
-     * @return View|JsonResponse
      */
-    public function show(Student $student)
+    public function show(Request $request, Student $student): Response|JsonResponse
     {
-        $student->load(['parish', 'familyContacts', 'documents', 'enrollments']);
+        $student->load(['parish', 'familyContacts', 'documents', 'enrollments.academicLevel']);
 
-        if (request()->wantsJson()) {
+        if ($request->wantsJson()) {
             return response()->json($student);
         }
 
-        return view('students.show', compact('student'));
+        return Inertia::render('Students/Show', [
+            'student' => $student,
+        ]);
     }
 
     /**
      * Show the form for editing the specified student.
-     *
-     * @param Request $request
-     * @param Student $student
-     * @return View
      */
-    public function edit(Request $request, Student $student): View
+    public function edit(Request $request, Student $student): Response
     {
-        $user = $request->user();
-        
-        // Si es admin, muestra todas las parroquias activas
-        // Si es secretario o catequista, muestra solo su parroquia asignada
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        return view('students.edit', compact('student', 'parishes'));
+        $student->load(['familyContacts', 'documents']);
+
+        return Inertia::render('Students/Edit', [
+            'student' => $student,
+            'parishes' => $this->parishesForUser($request),
+        ]);
     }
 
     /**
      * Update the specified student in storage.
-     *
-     * @param UpdateStudentRequest $request
-     * @param Student $student
-     * @return RedirectResponse|JsonResponse
      */
-    public function update(UpdateStudentRequest $request, Student $student)
+    public function update(UpdateStudentRequest $request, Student $student): RedirectResponse|JsonResponse
     {
         try {
             DB::beginTransaction();
 
-            // Actualizar datos del estudiante
             if ($request->hasAny([
                 'parish_id', 'first_name', 'last_name', 'second_last_name',
                 'date_of_birth', 'gender', 'address', 'phone', 'email',
                 'baptism_certificate_number', 'baptism_date', 'baptism_parish',
-                'first_communion_date', 'confirmation_date', 'is_baptized', 'is_active'
+                'first_communion_date', 'confirmation_date', 'is_baptized', 'is_active',
             ])) {
                 $studentData = $request->only([
                     'parish_id',
@@ -252,15 +225,12 @@ class StudentController extends Controller
                 $student->update($studentData);
             }
 
-            // Actualizar contactos familiares
             if ($request->has('family_contacts')) {
                 foreach ($request->family_contacts as $contactData) {
                     if (isset($contactData['id'])) {
-                        // Actualizar contacto existente
                         $contact = FamilyContact::findOrFail($contactData['id']);
                         $contact->update($contactData);
                     } else {
-                        // Crear nuevo contacto
                         $contactData['student_id'] = $student->id;
                         FamilyContact::create($contactData);
                     }
@@ -279,7 +249,6 @@ class StudentController extends Controller
             return redirect()
                 ->route('students.show', $student)
                 ->with('success', 'Estudiante actualizado exitosamente.');
-
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -292,25 +261,21 @@ class StudentController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al actualizar el estudiante: ' . $e->getMessage());
+                ->with('error', 'Error al actualizar el estudiante: '.$e->getMessage());
         }
     }
 
     /**
-     * Remove the specified student from storage.
-     *
-     * @param Student $student
-     * @return RedirectResponse|JsonResponse
+     * Deactivate the specified student.
      */
-    public function destroy(Student $student)
+    public function destroy(Request $request, Student $student): RedirectResponse|JsonResponse
     {
         try {
             $studentName = $student->full_name;
-            
-            // Soft delete: desactivar en lugar de eliminar
+
             $student->update(['is_active' => false]);
 
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => "Estudiante {$studentName} desactivado exitosamente.",
                 ]);
@@ -319,28 +284,24 @@ class StudentController extends Controller
             return redirect()
                 ->route('students.index')
                 ->with('success', "Estudiante {$studentName} desactivado exitosamente.");
-
         } catch (\Exception $e) {
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Error al desactivar el estudiante.',
                     'error' => $e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Error al desactivar el estudiante: ' . $e->getMessage());
+            return back()->with('error', 'Error al desactivar el estudiante: '.$e->getMessage());
         }
     }
 
     /**
      * Permanently delete a student (only for admins).
-     *
-     * @param Student $student
-     * @return RedirectResponse|JsonResponse
      */
-    public function forceDelete(Student $student)
+    public function forceDelete(Request $request, Student $student): RedirectResponse|JsonResponse
     {
-        if (auth()->user()->role !== 'admin') {
+        if ($request->user()?->role !== 'admin') {
             abort(403, 'Solo los administradores pueden eliminar permanentemente.');
         }
 
@@ -348,7 +309,7 @@ class StudentController extends Controller
             $studentName = $student->full_name;
             $student->delete();
 
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => "Estudiante {$studentName} eliminado permanentemente.",
                 ]);
@@ -357,16 +318,31 @@ class StudentController extends Controller
             return redirect()
                 ->route('students.index')
                 ->with('success', "Estudiante {$studentName} eliminado permanentemente.");
-
         } catch (\Exception $e) {
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Error al eliminar permanentemente el estudiante.',
                     'error' => $e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Error al eliminar permanentemente: ' . $e->getMessage());
+            return back()->with('error', 'Error al eliminar permanentemente: '.$e->getMessage());
         }
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Parish>
+     */
+    private function parishesForUser(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role === 'admin') {
+            return Parish::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']);
+        }
+
+        return $user->parish_id
+            ? Parish::where('id', $user->parish_id)->where('is_active', true)->get(['id', 'name', 'code'])
+            : collect();
     }
 }

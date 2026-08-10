@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class Student extends Model
@@ -34,9 +35,31 @@ class Student extends Model
         'first_communion_date',
         'confirmation_date',
         'photo_path',
+        'qr_code',
         'is_baptized',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Student $student): void {
+            if (blank($student->qr_code)) {
+                $student->qr_code = static::generateUniqueQrCode();
+            }
+        });
+    }
+
+    /**
+     * Generate a unique QR token for a student credential.
+     */
+    public static function generateUniqueQrCode(): string
+    {
+        do {
+            $code = 'STU-'.Str::upper(Str::random(24));
+        } while (static::query()->where('qr_code', $code)->exists());
+
+        return $code;
+    }
 
     /**
      * The attributes that should be cast.
@@ -50,6 +73,16 @@ class Student extends Model
         'confirmation_date' => 'date',
         'is_baptized' => 'boolean',
         'is_active' => 'boolean',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'full_name',
+        'age',
     ];
 
     /**
@@ -155,5 +188,21 @@ class Student extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    /**
+     * @return HasMany<Attendance>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    /**
+     * @return HasMany<Sacrament>
+     */
+    public function sacraments(): HasMany
+    {
+        return $this->hasMany(Sacrament::class);
     }
 }

@@ -122,17 +122,35 @@ class EligibilityController extends Controller
             ];
         });
 
+        $attendanceBreakdown = $this->computeEligibility->attendancePercentageForStudent(
+            $eligibility->student,
+            $request->input('school_year')
+        );
+
+        $recovery = $eligibility->recoveryProcesses()->latest()->first();
+        $specialReview = $eligibility->specialReviewProcesses()->latest()->first();
+
         if ($request->wantsJson()) {
             return response()->json([
                 'eligibility' => $eligibility,
                 'breakdown' => $breakdown,
+                'attendance_breakdown' => $attendanceBreakdown,
+                'recovery' => $recovery,
+                'special_review' => $specialReview,
             ]);
         }
 
         return Inertia::render('Eligibility/Show', [
             'eligibility' => $eligibility,
             'breakdown' => $breakdown,
-            'attendanceNote' => 'attendance_pct usa placeholder 100 hasta integrar asistencias QR.',
+            'attendanceBreakdown' => $attendanceBreakdown,
+            'attendanceNote' => 'overall_pct = 50% asistencia + 50% evaluación. Pesos asistencia: clase 30%, misa ordinaria 15%, precepto 20%, festividad 10%, hora santa 10%, retiro 15%.',
+            'mix' => [
+                'attendance_weight' => ComputeEligibility::ATTENDANCE_WEIGHT,
+                'evaluation_weight' => ComputeEligibility::EVALUATION_WEIGHT,
+            ],
+            'recovery' => $recovery,
+            'specialReview' => $specialReview,
         ]);
     }
 

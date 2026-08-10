@@ -6,7 +6,12 @@ declare global {
         params?: Record<string, unknown> | unknown,
         absolute?: boolean,
     ): string;
-    const route: typeof ziggyRoute;
+}
+
+declare module 'vue' {
+    interface ComponentCustomProperties {
+        route: typeof ziggyRoute;
+    }
 }
 
 export {};

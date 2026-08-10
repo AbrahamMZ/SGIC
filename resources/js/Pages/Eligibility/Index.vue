@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm, router } from '@inertiajs/vue3';
+import { useForm, router, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import type { Paginated, ParishSummary, SacramentEligibilityRecord } from '@/types';
 
@@ -92,7 +92,7 @@ const submitRecompute = (): void => {
         <div class="mb-6">
             <h1 class="text-h4 font-weight-bold text-primary mb-1">Elegibilidad</h1>
             <p class="text-body-2 text-medium-emphasis mb-0">
-                Umbrales: &lt;50 no aprobado · 50–69.99 recuperación · 70–89.99 revisión especial · ≥90 aprobado.
+                Mix fijo 50% asistencia / 50% evaluación · Umbrales: &lt;50 no aprobado · 50–69.99 recuperación · 70–89.99 revisión especial · ≥90 aprobado.
             </p>
         </div>
 
@@ -194,6 +194,7 @@ const submitRecompute = (): void => {
                 :headers="[
                     { title: 'Estudiante', key: 'student' },
                     { title: 'Sacramento', key: 'sacrament_type' },
+                    { title: 'Asist %', key: 'attendance_pct' },
                     { title: 'Eval %', key: 'evaluation_pct' },
                     { title: 'Overall %', key: 'overall_pct' },
                     { title: 'Estado', key: 'threshold_status' },
@@ -208,6 +209,9 @@ const submitRecompute = (): void => {
                 </template>
                 <template #item.sacrament_type="{ item }">
                     {{ sacramentLabels[item.sacrament_type] ?? item.sacrament_type }}
+                </template>
+                <template #item.attendance_pct="{ item }">
+                    {{ item.attendance_pct != null ? Number(item.attendance_pct).toFixed(2) : '—' }}
                 </template>
                 <template #item.evaluation_pct="{ item }">
                     {{ Number(item.evaluation_pct).toFixed(2) }}
@@ -225,13 +229,14 @@ const submitRecompute = (): void => {
                     </v-chip>
                 </template>
                 <template #item.actions="{ item }">
-                    <v-btn
-                        icon="mdi-eye"
-                        size="small"
-                        variant="text"
-                        color="primary"
-                        :href="`/eligibility/${item.id}`"
-                    />
+                    <Link :href="`/eligibility/${item.id}`" class="text-decoration-none">
+                        <v-btn
+                            icon="mdi-eye"
+                            size="small"
+                            variant="text"
+                            color="primary"
+                        />
+                    </Link>
                 </template>
             </v-data-table>
         </v-card>

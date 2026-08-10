@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             EnrollmentSeeder::class,
             LiturgicalCalendarSeeder::class,
             EvaluationCategorySeeder::class,
+            FinancialConceptSeeder::class,
         ]);
 
         $this->command->info('✅ ¡Seed completado exitosamente!');

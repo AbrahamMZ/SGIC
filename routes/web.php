@@ -11,6 +11,16 @@ use App\Http\Controllers\EvaluationCategoryController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\EligibilityController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\RecoveryProcessController;
+use App\Http\Controllers\SacramentCertificateVerificationController;
+use App\Http\Controllers\SacramentController;
+use App\Http\Controllers\SpecialReviewProcessController;
+use App\Http\Controllers\FinancialConceptController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\MaintenancePaymentController;
+use App\Http\Controllers\CashRegisterController;
+use App\Http\Controllers\StoreController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,6 +51,9 @@ Route::get('/', function () {
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->middleware('auth');
+
+Route::get('/certificates/verify', SacramentCertificateVerificationController::class)
+    ->name('certificates.verify');
 
 /*
 |--------------------------------------------------------------------------
@@ -192,12 +205,132 @@ Route::middleware(['auth'])->group(function () {
 
     /*
     |------------------------------------------------------------------
+    | Recuperación (50–70%)
+    |------------------------------------------------------------------
+    | Roles: admin, secretario, catequista
+    */
+    Route::middleware(['role:admin,secretario,catequista'])->prefix('recovery')->name('recovery.')->group(function () {
+        Route::get('/', [RecoveryProcessController::class, 'index'])->name('index');
+        Route::get('/create', [RecoveryProcessController::class, 'create'])->name('create');
+        Route::post('/', [RecoveryProcessController::class, 'store'])->name('store');
+        Route::get('/{recovery}', [RecoveryProcessController::class, 'show'])->name('show');
+        Route::post('/{recovery}/complete', [RecoveryProcessController::class, 'complete'])->name('complete');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Revisión especial (70–90%) — decisión final: admin ≈ párroco
+    |------------------------------------------------------------------
+    */
+    Route::middleware(['role:admin,secretario'])->prefix('special-review')->name('special-review.')->group(function () {
+        Route::get('/', [SpecialReviewProcessController::class, 'index'])->name('index');
+        Route::get('/create', [SpecialReviewProcessController::class, 'create'])->name('create');
+        Route::post('/', [SpecialReviewProcessController::class, 'store'])->name('store');
+        Route::get('/{special_review}', [SpecialReviewProcessController::class, 'show'])->name('show');
+        Route::post('/{special_review}/decide', [SpecialReviewProcessController::class, 'decide'])->name('decide');
+        Route::post('/{special_review}/approve', [SpecialReviewProcessController::class, 'approve'])
+            ->name('approve')
+            ->middleware(['role:admin']);
+        Route::post('/{special_review}/deny', [SpecialReviewProcessController::class, 'deny'])
+            ->name('deny')
+            ->middleware(['role:admin']);
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Sacramentos + certificados PDF
+    |------------------------------------------------------------------
+    | Roles: admin, secretario (registro canónico)
+    */
+    Route::middleware(['role:admin,secretario'])->prefix('sacraments')->name('sacraments.')->group(function () {
+        Route::get('/', [SacramentController::class, 'index'])->name('index');
+        Route::get('/create', [SacramentController::class, 'create'])->name('create');
+        Route::post('/', [SacramentController::class, 'store'])->name('store');
+        Route::get('/{sacrament}', [SacramentController::class, 'show'])->name('show');
+        Route::put('/{sacrament}', [SacramentController::class, 'update'])->name('update');
+        Route::delete('/{sacrament}', [SacramentController::class, 'destroy'])->name('destroy');
+        Route::post('/{sacrament}/certificate', [SacramentController::class, 'generatePdf'])->name('certificate.generate');
+        Route::get('/{sacrament}/certificate/download', [SacramentController::class, 'downloadCertificate'])->name('certificate.download');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Asistencias (QR + GPS)
+    |------------------------------------------------------------------
+    | Roles permitidos: admin, secretario, catequista
+    | Offline sync completo aplazado; attendance_sync_queue es stub.
+    */
+    Route::middleware(['role:admin,secretario,catequista'])->prefix('attendance')->name('attendance.')->group(function () {
+        Route::get('/', [AttendanceController::class, 'index'])->name('index');
+        Route::get('/scan', [AttendanceController::class, 'scan'])->name('scan');
+        Route::post('/register', [AttendanceController::class, 'register'])->name('register');
+        Route::post('/bulk', [AttendanceController::class, 'bulk'])->name('bulk');
+        Route::get('/{attendance}/justify', [AttendanceController::class, 'justifyForm'])->name('justify');
+        Route::post('/{attendance}/justify', [AttendanceController::class, 'justify'])->name('justify.store');
+        Route::put('/{attendance}', [AttendanceController::class, 'update'])->name('update');
+    });
+
+    /*
+    |------------------------------------------------------------------
+    | Finanzas MVP (tesorera + admin)
+    |------------------------------------------------------------------
+    | Padre: lectura de pagos de hijos aplazada (no hay vínculo user↔student).
+    */
+    Route::middleware(['role:admin,tesorera'])->prefix('finance')->name('finance.')->group(function () {
+        Route::prefix('concepts')->name('concepts.')->group(function () {
+            Route::get('/', [FinancialConceptController::class, 'index'])->name('index');
+            Route::get('/create', [FinancialConceptController::class, 'create'])->name('create');
+            Route::post('/', [FinancialConceptController::class, 'store'])->name('store');
+            Route::get('/{concept}/edit', [FinancialConceptController::class, 'edit'])->name('edit');
+            Route::put('/{concept}', [FinancialConceptController::class, 'update'])->name('update');
+            Route::delete('/{concept}', [FinancialConceptController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('transactions')->name('transactions.')->group(function () {
+            Route::get('/', [TransactionController::class, 'index'])->name('index');
+            Route::get('/create', [TransactionController::class, 'create'])->name('create');
+            Route::post('/', [TransactionController::class, 'store'])->name('store');
+            Route::get('/{transaction}', [TransactionController::class, 'show'])->name('show');
+            Route::put('/{transaction}', [TransactionController::class, 'update'])->name('update');
+            Route::delete('/{transaction}', [TransactionController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('maintenance')->name('maintenance.')->group(function () {
+            Route::get('/', [MaintenancePaymentController::class, 'index'])->name('index');
+            Route::get('/create', [MaintenancePaymentController::class, 'create'])->name('create');
+            Route::post('/', [MaintenancePaymentController::class, 'store'])->name('store');
+            Route::get('/{maintenance}', [MaintenancePaymentController::class, 'show'])->name('show');
+            Route::delete('/{maintenance}', [MaintenancePaymentController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('cash-registers')->name('cash-registers.')->group(function () {
+            Route::get('/', [CashRegisterController::class, 'index'])->name('index');
+            Route::get('/create', [CashRegisterController::class, 'create'])->name('create');
+            Route::post('/', [CashRegisterController::class, 'store'])->name('store');
+            Route::get('/{cash_register}', [CashRegisterController::class, 'show'])->name('show');
+            Route::post('/{cash_register}/close', [CashRegisterController::class, 'close'])->name('close');
+            Route::delete('/{cash_register}', [CashRegisterController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('store')->name('store.')->group(function () {
+            Route::get('/', [StoreController::class, 'index'])->name('index');
+            Route::get('/products/create', [StoreController::class, 'createProduct'])->name('products.create');
+            Route::post('/products', [StoreController::class, 'storeProduct'])->name('products.store');
+            Route::delete('/products/{product}', [StoreController::class, 'destroyProduct'])->name('products.destroy');
+            Route::get('/sales/create', [StoreController::class, 'createSale'])->name('sales.create');
+            Route::post('/sales', [StoreController::class, 'storeSale'])->name('sales.store');
+            Route::get('/sales/{sale}', [StoreController::class, 'showSale'])->name('show-sale');
+        });
+    });
+
+    /*
+    |------------------------------------------------------------------
     | Módulo de Administración (Solo Admin)
     |------------------------------------------------------------------
     */
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', function () {
-            return view('admin.dashboard');
+            return redirect()->route('dashboard');
         })->name('dashboard');
     });
 });

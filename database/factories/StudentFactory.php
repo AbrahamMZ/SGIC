@@ -34,6 +34,7 @@ class StudentFactory extends Factory
             'first_communion_date' => null,
             'confirmation_date' => null,
             'photo_path' => null,
+            'qr_code' => null,
             'is_baptized' => false,
             'is_active' => true,
         ];

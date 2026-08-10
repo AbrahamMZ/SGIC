@@ -2,38 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Enrollment;
-use App\Models\Student;
-use App\Models\AcademicLevel;
-use App\Models\Parish;
 use App\Http\Requests\Enrollment\StoreEnrollmentRequest;
-use Illuminate\Http\RedirectResponse;
+use App\Models\AcademicLevel;
+use App\Models\Enrollment;
+use App\Models\Parish;
+use App\Models\Student;
 use Illuminate\Http\JsonResponse;
-use Illuminate\View\View;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class EnrollmentController extends Controller
 {
     /**
      * Display a listing of enrollments.
-     *
-     * @param Request $request
-     * @return View|JsonResponse
      */
-    public function index(Request $request)
+    public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
-        
+
         $query = Enrollment::with(['student', 'academicLevel', 'parish'])
             ->orderBy('enrollment_date', 'desc');
 
-        // Filtrar por parroquia según el rol del usuario
         if ($user->role !== 'admin' && $user->parish_id) {
             $query->where('parish_id', $user->parish_id);
         }
 
-        // Filtros opcionales
         if ($request->filled('student_id')) {
             $query->where('student_id', $request->student_id);
         }
@@ -49,7 +44,6 @@ class EnrollmentController extends Controller
         if ($request->filled('school_year')) {
             $query->where('school_year', $request->school_year);
         } else {
-            // Por defecto, mostrar inscripciones del año lectivo actual
             $query->where('school_year', $this->getCurrentSchoolYear());
         }
 
@@ -57,96 +51,62 @@ class EnrollmentController extends Controller
             $query->where('status', $request->status);
         }
 
-        if ($request->has('is_active')) {
+        if ($request->has('is_active') && $request->input('is_active') !== '' && $request->input('is_active') !== null) {
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        $enrollments = $query->paginate(15);
-
-        // Datos para los filtros
-        if ($user->role === 'admin') {
-            $students = Student::where('is_active', true)
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->get();
-            $parishes = Parish::where('is_active', true)
-                ->orderBy('name')
-                ->get();
-        } else {
-            $students = Student::where('is_active', true)
-                ->where('parish_id', $user->parish_id ?? 0)
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->get();
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        $academicLevels = AcademicLevel::where('is_active', true)
-            ->orderBy('level_name')
-            ->orderBy('level_code')
-            ->get();
+        $enrollments = $query->paginate(15)->withQueryString();
 
         if ($request->wantsJson()) {
             return response()->json($enrollments);
         }
 
-        return view('enrollments.index', compact('enrollments', 'students', 'academicLevels', 'parishes'));
+        return Inertia::render('Enrollments/Index', [
+            'enrollments' => $enrollments,
+            'students' => $this->studentsForUser($request),
+            'academicLevels' => AcademicLevel::where('is_active', true)
+                ->orderBy('level_name')
+                ->orderBy('level_code')
+                ->get(['id', 'level_name', 'level_code']),
+            'parishes' => $this->parishesForUser($request),
+            'currentSchoolYear' => $this->getCurrentSchoolYear(),
+            'filters' => [
+                'student_id' => $request->input('student_id', ''),
+                'academic_level_id' => $request->input('academic_level_id', ''),
+                'parish_id' => $request->input('parish_id', ''),
+                'school_year' => $request->input('school_year', $this->getCurrentSchoolYear()),
+                'status' => $request->input('status', ''),
+                'is_active' => $request->input('is_active', ''),
+            ],
+        ]);
     }
 
     /**
      * Show the form for creating a new enrollment.
-     *
-     * @param Request $request
-     * @return View
      */
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
-        $user = $request->user();
-        
-        // Obtener estudiantes activos, filtrados por parroquia si no es admin
-        if ($user->role === 'admin') {
-            $students = Student::where('is_active', true)
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->get();
-        } else {
-            $students = Student::where('is_active', true)
-                ->where('parish_id', $user->parish_id ?? 0)
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->get();
-        }
-        
-        // Niveles académicos activos
-        $academicLevels = AcademicLevel::where('is_active', true)
-            ->orderBy('level_name')
-            ->orderBy('level_code')
-            ->get();
-        
-        // Parroquias (solo admin ve todas, otros solo la suya)
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        return view('enrollments.create', compact('students', 'academicLevels', 'parishes'));
+        return Inertia::render('Enrollments/Create', [
+            'students' => $this->studentsForUser($request),
+            'academicLevels' => AcademicLevel::where('is_active', true)
+                ->orderBy('level_name')
+                ->orderBy('level_code')
+                ->get(['id', 'level_name', 'level_code']),
+            'parishes' => $this->parishesForUser($request),
+            'defaultParishId' => $request->user()->role === 'admin'
+                ? null
+                : $request->user()->parish_id,
+            'currentSchoolYear' => $this->getCurrentSchoolYear(),
+            'statuses' => ['active', 'inactive', 'completed', 'cancelled'],
+        ]);
     }
 
     /**
      * Store a newly created enrollment in storage.
-     *
-     * @param StoreEnrollmentRequest $request
-     * @return RedirectResponse|JsonResponse
      */
-    public function store(StoreEnrollmentRequest $request)
+    public function store(StoreEnrollmentRequest $request): RedirectResponse|JsonResponse
     {
         try {
-            // Verificar si ya existe una inscripción activa para el mismo estudiante en el mismo nivel
             $existingEnrollment = Enrollment::where('student_id', $request->student_id)
                 ->where('academic_level_id', $request->academic_level_id)
                 ->where('school_year', $request->school_year)
@@ -158,7 +118,7 @@ class EnrollmentController extends Controller
                     return response()->json([
                         'message' => 'El estudiante ya está inscrito en este nivel académico para el año lectivo especificado.',
                         'enrollment' => $existingEnrollment,
-                    ], 409); // Conflict
+                    ], 409);
                 }
 
                 return back()
@@ -187,7 +147,6 @@ class EnrollmentController extends Controller
             return redirect()
                 ->route('enrollments.show', $enrollment)
                 ->with('success', 'Inscripción registrada exitosamente.');
-
         } catch (\Exception $e) {
             if ($request->wantsJson()) {
                 return response()->json([
@@ -198,40 +157,49 @@ class EnrollmentController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al registrar la inscripción: ' . $e->getMessage());
+                ->with('error', 'Error al registrar la inscripción: '.$e->getMessage());
         }
     }
 
     /**
      * Display the specified enrollment.
-     *
-     * @param Enrollment $enrollment
-     * @return View|JsonResponse
      */
-    public function show(Enrollment $enrollment)
+    public function show(Request $request, Enrollment $enrollment): Response|JsonResponse
     {
         $enrollment->load(['student', 'academicLevel', 'parish']);
 
-        if (request()->wantsJson()) {
+        if ($request->wantsJson()) {
             return response()->json($enrollment);
         }
 
-        // Cargar datos adicionales para la vista
-        $students = Student::where('is_active', true)->orderBy('last_name')->orderBy('first_name')->get();
-        $academicLevels = AcademicLevel::where('is_active', true)->orderBy('level_name')->orderBy('level_code')->get();
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
+        return Inertia::render('Enrollments/Show', [
+            'enrollment' => $enrollment,
+        ]);
+    }
 
-        return view('enrollments.show', compact('enrollment', 'students', 'academicLevels', 'parishes'));
+    /**
+     * Show the form for editing the specified enrollment.
+     */
+    public function edit(Request $request, Enrollment $enrollment): Response
+    {
+        $enrollment->load(['student', 'academicLevel', 'parish']);
+
+        return Inertia::render('Enrollments/Edit', [
+            'enrollment' => $enrollment,
+            'students' => $this->studentsForUser($request),
+            'academicLevels' => AcademicLevel::where('is_active', true)
+                ->orderBy('level_name')
+                ->orderBy('level_code')
+                ->get(['id', 'level_name', 'level_code']),
+            'parishes' => $this->parishesForUser($request),
+            'statuses' => ['active', 'inactive', 'completed', 'cancelled'],
+        ]);
     }
 
     /**
      * Update the specified enrollment in storage.
-     *
-     * @param StoreEnrollmentRequest $request
-     * @param Enrollment $enrollment
-     * @return RedirectResponse|JsonResponse
      */
-    public function update(StoreEnrollmentRequest $request, Enrollment $enrollment)
+    public function update(StoreEnrollmentRequest $request, Enrollment $enrollment): RedirectResponse|JsonResponse
     {
         try {
             $enrollment->update($request->only([
@@ -255,7 +223,6 @@ class EnrollmentController extends Controller
             return redirect()
                 ->route('enrollments.show', $enrollment)
                 ->with('success', 'Inscripción actualizada exitosamente.');
-
         } catch (\Exception $e) {
             if ($request->wantsJson()) {
                 return response()->json([
@@ -266,23 +233,19 @@ class EnrollmentController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al actualizar la inscripción: ' . $e->getMessage());
+                ->with('error', 'Error al actualizar la inscripción: '.$e->getMessage());
         }
     }
 
     /**
-     * Remove the specified enrollment from storage.
-     *
-     * @param Enrollment $enrollment
-     * @return RedirectResponse|JsonResponse
+     * Deactivate the specified enrollment.
      */
-    public function destroy(Enrollment $enrollment)
+    public function destroy(Request $request, Enrollment $enrollment): RedirectResponse|JsonResponse
     {
         try {
-            // Soft delete: desactivar en lugar de eliminar
             $enrollment->update(['is_active' => false]);
 
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Inscripción desactivada exitosamente.',
                 ]);
@@ -291,35 +254,63 @@ class EnrollmentController extends Controller
             return redirect()
                 ->route('enrollments.index')
                 ->with('success', 'Inscripción desactivada exitosamente.');
-
         } catch (\Exception $e) {
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Error al desactivar la inscripción.',
                     'error' => $e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Error al desactivar la inscripción: ' . $e->getMessage());
+            return back()->with('error', 'Error al desactivar la inscripción: '.$e->getMessage());
         }
     }
 
     /**
      * Get current active school year.
-     *
-     * @return string
      */
     public function getCurrentSchoolYear(): string
     {
-        $currentYear = date('Y');
-        $month = (int)date('n');
-        
-        // Si estamos entre agosto y diciembre, el año lectivo es currentYear-(currentYear+1)
-        // Si estamos entre enero y julio, el año lectivo es (currentYear-1)-currentYear
+        $currentYear = (int) date('Y');
+        $month = (int) date('n');
+
         if ($month >= 8) {
-            return "{$currentYear}-" . ($currentYear + 1);
-        } else {
-            return ($currentYear - 1) . "-{$currentYear}";
+            return "{$currentYear}-".($currentYear + 1);
         }
+
+        return ($currentYear - 1)."-{$currentYear}";
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Student>
+     */
+    private function studentsForUser(Request $request)
+    {
+        $user = $request->user();
+        $query = Student::where('is_active', true)
+            ->orderBy('last_name')
+            ->orderBy('first_name');
+
+        if ($user->role !== 'admin') {
+            $query->where('parish_id', $user->parish_id ?? 0);
+        }
+
+        return $query->get(['id', 'first_name', 'last_name', 'second_last_name', 'parish_id']);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Parish>
+     */
+    private function parishesForUser(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role === 'admin') {
+            return Parish::where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        }
+
+        return $user->parish_id
+            ? Parish::where('id', $user->parish_id)->where('is_active', true)->get(['id', 'name'])
+            : collect();
     }
 }

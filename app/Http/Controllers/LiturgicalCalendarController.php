@@ -2,37 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LiturgicalCalendar\StoreLiturgicalCalendarRequest;
 use App\Models\LiturgicalCalendar;
 use App\Models\Parish;
 use App\Models\User;
-use App\Http\Requests\LiturgicalCalendar\StoreLiturgicalCalendarRequest;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\JsonResponse;
-use Illuminate\View\View;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class LiturgicalCalendarController extends Controller
 {
     /**
      * Display a listing of liturgical calendar events.
-     *
-     * @param Request $request
-     * @return View|JsonResponse
      */
-    public function index(Request $request)
+    public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
-        
+
         $query = LiturgicalCalendar::with(['parish', 'responsibleUser'])
             ->orderBy('event_date', 'asc');
 
-        // Filtrar por parroquia según el rol del usuario
         if ($user->role !== 'admin' && $user->parish_id) {
             $query->where('parish_id', $user->parish_id);
         }
 
-        // Filtros opcionales
         if ($request->filled('parish_id') && $user->role === 'admin') {
             $query->where('parish_id', $request->parish_id);
         }
@@ -57,68 +53,53 @@ class LiturgicalCalendarController extends Controller
             $query->where('is_recurring', true);
         }
 
-        if ($request->has('is_active')) {
+        if ($request->has('is_active') && $request->input('is_active') !== '' && $request->input('is_active') !== null) {
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        // Eventos próximos por defecto si no hay filtros de fecha
-        if (!$request->filled('start_date') && !$request->filled('end_date')) {
+        if (! $request->filled('start_date') && ! $request->filled('end_date')) {
             $query->upcoming();
         }
 
-        $events = $query->paginate(20);
-
-        // Datos para los filtros (solo admin ve todas las parroquias)
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
+        $events = $query->paginate(20)->withQueryString();
 
         if ($request->wantsJson()) {
             return response()->json($events);
         }
 
-        return view('liturgical-calendar.index', compact('events', 'parishes'));
+        return Inertia::render('LiturgicalCalendar/Index', [
+            'events' => $events,
+            'parishes' => $this->parishesForUser($request),
+            'eventTypes' => $this->eventTypes(),
+            'filters' => [
+                'parish_id' => $request->input('parish_id', ''),
+                'event_type' => $request->input('event_type', ''),
+                'start_date' => $request->input('start_date', ''),
+                'end_date' => $request->input('end_date', ''),
+                'is_active' => $request->input('is_active', ''),
+            ],
+        ]);
     }
 
     /**
      * Show the form for creating a new liturgical event.
-     *
-     * @param Request $request
-     * @return View
      */
-    public function create(Request $request): View
+    public function create(Request $request): Response
     {
-        $user = $request->user();
-        
-        // Parroquias (solo admin ve todas, otros solo la suya)
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        // Usuarios activos para asignar como responsables
-        $users = User::where('is_active', true)
-            ->orderBy('last_name')
-            ->orderBy('name')
-            ->get();
-        
-        return view('liturgical-calendar.create', compact('parishes', 'users'));
+        return Inertia::render('LiturgicalCalendar/Create', [
+            'parishes' => $this->parishesForUser($request),
+            'users' => $this->usersForSelect($request),
+            'eventTypes' => $this->eventTypes(),
+            'defaultParishId' => $request->user()->role === 'admin'
+                ? null
+                : $request->user()->parish_id,
+        ]);
     }
 
     /**
      * Store a newly created liturgical event in storage.
-     *
-     * @param StoreLiturgicalCalendarRequest $request
-     * @return RedirectResponse|JsonResponse
      */
-    public function store(StoreLiturgicalCalendarRequest $request)
+    public function store(StoreLiturgicalCalendarRequest $request): RedirectResponse|JsonResponse
     {
         try {
             $event = LiturgicalCalendar::create($request->only([
@@ -129,6 +110,11 @@ class LiturgicalCalendarController extends Controller
                 'start_time',
                 'end_time',
                 'location',
+                'gps_lat',
+                'gps_lng',
+                'gps_radius_meters',
+                'is_mandatory',
+                'max_attendance_points',
                 'description',
                 'responsible_user_id',
                 'is_recurring',
@@ -146,7 +132,6 @@ class LiturgicalCalendarController extends Controller
             return redirect()
                 ->route('liturgical-calendar.show', $event)
                 ->with('success', 'Evento litúrgico registrado exitosamente.');
-
         } catch (\Exception $e) {
             if ($request->wantsJson()) {
                 return response()->json([
@@ -157,68 +142,43 @@ class LiturgicalCalendarController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al registrar el evento litúrgico: ' . $e->getMessage());
+                ->with('error', 'Error al registrar el evento litúrgico: '.$e->getMessage());
         }
     }
 
     /**
      * Display the specified liturgical event.
-     *
-     * @param LiturgicalCalendar $liturgicalCalendar
-     * @return View|JsonResponse
      */
-    public function show(LiturgicalCalendar $liturgicalCalendar)
+    public function show(Request $request, LiturgicalCalendar $liturgicalCalendar): Response|JsonResponse
     {
         $liturgicalCalendar->load(['parish', 'responsibleUser']);
 
-        if (request()->wantsJson()) {
+        if ($request->wantsJson()) {
             return response()->json($liturgicalCalendar);
         }
 
-        // Cargar parroquias y usuarios para posibles acciones
-        $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        $users = User::where('is_active', true)->orderBy('last_name')->orderBy('name')->get();
-
-        return view('liturgical-calendar.show', compact('liturgicalCalendar', 'parishes', 'users'));
+        return Inertia::render('LiturgicalCalendar/Show', [
+            'event' => $liturgicalCalendar,
+        ]);
     }
 
     /**
      * Show the form for editing the specified liturgical event.
-     *
-     * @param Request $request
-     * @param LiturgicalCalendar $liturgicalCalendar
-     * @return View
      */
-    public function edit(Request $request, LiturgicalCalendar $liturgicalCalendar): View
+    public function edit(Request $request, LiturgicalCalendar $liturgicalCalendar): Response
     {
-        $user = $request->user();
-        
-        // Parroquias (solo admin ve todas, otros solo la suya)
-        if ($user->role === 'admin') {
-            $parishes = Parish::where('is_active', true)->orderBy('name')->get();
-        } else {
-            $parishes = $user->parish_id 
-                ? Parish::where('id', $user->parish_id)->where('is_active', true)->get()
-                : collect();
-        }
-        
-        // Usuarios activos para asignar como responsables
-        $users = User::where('is_active', true)
-            ->orderBy('last_name')
-            ->orderBy('name')
-            ->get();
-        
-        return view('liturgical-calendar.edit', compact('liturgicalCalendar', 'parishes', 'users'));
+        return Inertia::render('LiturgicalCalendar/Edit', [
+            'event' => $liturgicalCalendar,
+            'parishes' => $this->parishesForUser($request),
+            'users' => $this->usersForSelect($request),
+            'eventTypes' => $this->eventTypes(),
+        ]);
     }
 
     /**
      * Update the specified liturgical event in storage.
-     *
-     * @param StoreLiturgicalCalendarRequest $request
-     * @param LiturgicalCalendar $liturgicalCalendar
-     * @return RedirectResponse|JsonResponse
      */
-    public function update(StoreLiturgicalCalendarRequest $request, LiturgicalCalendar $liturgicalCalendar)
+    public function update(StoreLiturgicalCalendarRequest $request, LiturgicalCalendar $liturgicalCalendar): RedirectResponse|JsonResponse
     {
         try {
             $liturgicalCalendar->update($request->only([
@@ -229,6 +189,11 @@ class LiturgicalCalendarController extends Controller
                 'start_time',
                 'end_time',
                 'location',
+                'gps_lat',
+                'gps_lng',
+                'gps_radius_meters',
+                'is_mandatory',
+                'max_attendance_points',
                 'description',
                 'responsible_user_id',
                 'is_recurring',
@@ -246,7 +211,6 @@ class LiturgicalCalendarController extends Controller
             return redirect()
                 ->route('liturgical-calendar.show', $liturgicalCalendar)
                 ->with('success', 'Evento litúrgico actualizado exitosamente.');
-
         } catch (\Exception $e) {
             if ($request->wantsJson()) {
                 return response()->json([
@@ -257,23 +221,19 @@ class LiturgicalCalendarController extends Controller
 
             return back()
                 ->withInput()
-                ->with('error', 'Error al actualizar el evento litúrgico: ' . $e->getMessage());
+                ->with('error', 'Error al actualizar el evento litúrgico: '.$e->getMessage());
         }
     }
 
     /**
-     * Remove the specified liturgical event from storage.
-     *
-     * @param LiturgicalCalendar $liturgicalCalendar
-     * @return RedirectResponse|JsonResponse
+     * Deactivate the specified liturgical event.
      */
-    public function destroy(LiturgicalCalendar $liturgicalCalendar)
+    public function destroy(Request $request, LiturgicalCalendar $liturgicalCalendar): RedirectResponse|JsonResponse
     {
         try {
-            // Soft delete: desactivar en lugar de eliminar
             $liturgicalCalendar->update(['is_active' => false]);
 
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Evento litúrgico desactivado exitosamente.',
                 ]);
@@ -282,24 +242,20 @@ class LiturgicalCalendarController extends Controller
             return redirect()
                 ->route('liturgical-calendar.index')
                 ->with('success', 'Evento litúrgico desactivado exitosamente.');
-
         } catch (\Exception $e) {
-            if (request()->wantsJson()) {
+            if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Error al desactivar el evento litúrgico.',
                     'error' => $e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Error al desactivar el evento litúrgico: ' . $e->getMessage());
+            return back()->with('error', 'Error al desactivar el evento litúrgico: '.$e->getMessage());
         }
     }
 
     /**
      * Get events for a specific date range (API endpoint for calendars).
-     *
-     * @param Request $request
-     * @return JsonResponse
      */
     public function getEventsForCalendar(Request $request): JsonResponse
     {
@@ -319,8 +275,8 @@ class LiturgicalCalendarController extends Controller
             return [
                 'id' => $event->id,
                 'title' => $event->event_name,
-                'start' => $event->event_date->format('Y-m-d') . ($event->start_time ? ' ' . $event->start_time : ''),
-                'end' => $event->event_date->format('Y-m-d') . ($event->end_time ? ' ' . $event->end_time : ''),
+                'start' => $event->event_date->format('Y-m-d').($event->start_time ? ' '.$event->start_time : ''),
+                'end' => $event->event_date->format('Y-m-d').($event->end_time ? ' '.$event->end_time : ''),
                 'description' => $event->description,
                 'location' => $event->location,
                 'event_type' => $event->event_type,
@@ -334,22 +290,70 @@ class LiturgicalCalendarController extends Controller
     }
 
     /**
-     * Get color based on event type for calendar display.
-     *
-     * @param string $eventType
-     * @return string
+     * @return list<array{title: string, value: string}>
      */
+    private function eventTypes(): array
+    {
+        return [
+            ['title' => 'Clase', 'value' => 'class'],
+            ['title' => 'Misa ordinaria', 'value' => 'mass_ordinary'],
+            ['title' => 'Misa de precepto', 'value' => 'mass_precept'],
+            ['title' => 'Misa de festividad', 'value' => 'mass_festivity'],
+            ['title' => 'Hora santa', 'value' => 'holy_hour'],
+            ['title' => 'Retiro', 'value' => 'retreat'],
+            ['title' => 'Otro', 'value' => 'other'],
+        ];
+    }
+
     private function getEventTypeColor(string $eventType): string
     {
         $colors = [
-            'mass' => '#3498db',
-            'sacrament' => '#9b59b6',
-            'celebration' => '#e74c3c',
-            'meeting' => '#f39c12',
+            'class' => '#f39c12',
+            'mass_ordinary' => '#3498db',
+            'mass_precept' => '#2980b9',
+            'mass_festivity' => '#e74c3c',
+            'holy_hour' => '#9b59b6',
             'retreat' => '#1abc9c',
+            'mass' => '#3498db',
             'other' => '#95a5a6',
         ];
 
         return $colors[strtolower($eventType)] ?? '#95a5a6';
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Parish>
+     */
+    private function parishesForUser(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->role === 'admin') {
+            return Parish::where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        }
+
+        return $user->parish_id
+            ? Parish::where('id', $user->parish_id)->where('is_active', true)->get(['id', 'name'])
+            : collect();
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    private function usersForSelect(Request $request)
+    {
+        $user = $request->user();
+        $query = User::where('is_active', true)
+            ->orderBy('last_name')
+            ->orderBy('name');
+
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where(function ($builder) use ($user): void {
+                $builder->where('parish_id', $user->parish_id)
+                    ->orWhere('role', 'admin');
+            });
+        }
+
+        return $query->get(['id', 'name', 'last_name', 'role']);
     }
 }

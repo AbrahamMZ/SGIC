@@ -188,6 +188,203 @@ export interface SacramentEligibilityRecord {
     } | null;
 }
 
+export interface FamilyContact {
+    id?: number;
+    student_id?: number;
+    relationship_type: string;
+    first_name: string;
+    last_name: string;
+    phone: string;
+    email?: string | null;
+    address?: string | null;
+    occupation?: string | null;
+    is_emergency_contact?: boolean;
+    is_primary_contact?: boolean;
+    is_active?: boolean;
+}
+
+export interface StudentDocument {
+    id?: number;
+    student_id?: number;
+    document_type: string;
+    document_number?: string | null;
+    issue_date?: string | null;
+    expiry_date?: string | null;
+    issuing_entity?: string | null;
+    file_path?: string | null;
+    observation?: string | null;
+    is_valid?: boolean;
+    is_active?: boolean;
+}
+
+export interface Student {
+    id: number;
+    parish_id: number;
+    first_name: string;
+    last_name: string;
+    second_last_name?: string | null;
+    date_of_birth: string;
+    gender: 'M' | 'F' | string;
+    address?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    baptism_certificate_number?: string | null;
+    baptism_date?: string | null;
+    baptism_parish?: string | null;
+    first_communion_date?: string | null;
+    confirmation_date?: string | null;
+    photo_path?: string | null;
+    qr_code?: string | null;
+    is_baptized: boolean;
+    is_active: boolean;
+    full_name?: string;
+    age?: number;
+    parish?: ParishSummary | null;
+    family_contacts?: FamilyContact[];
+    documents?: StudentDocument[];
+    enrollments?: Enrollment[];
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface AcademicLevelSummary {
+    id: number;
+    level_name: string;
+    level_code: string;
+}
+
+export type EnrollmentStatus = 'active' | 'inactive' | 'completed' | 'cancelled';
+
+export interface Enrollment {
+    id: number;
+    student_id: number;
+    academic_level_id: number;
+    parish_id: number;
+    enrollment_date: string;
+    school_year: string;
+    status: EnrollmentStatus | string;
+    observation?: string | null;
+    is_active: boolean;
+    student?: Student | null;
+    academic_level?: AcademicLevelSummary | null;
+    parish?: ParishSummary | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface LiturgicalEvent {
+    id: number;
+    parish_id: number;
+    event_name: string;
+    event_type: string;
+    event_date: string;
+    start_time?: string | null;
+    end_time?: string | null;
+    location?: string | null;
+    gps_lat?: number | string | null;
+    gps_lng?: number | string | null;
+    gps_radius_meters?: number | null;
+    is_mandatory?: boolean;
+    max_attendance_points?: number | string | null;
+    description?: string | null;
+    responsible_user_id?: number | null;
+    is_recurring: boolean;
+    recurrence_pattern?: string | null;
+    is_active: boolean;
+    parish?: ParishSummary | null;
+    responsible_user?: {
+        id: number;
+        name: string;
+        last_name: string;
+        full_name?: string;
+        role?: UserRole;
+    } | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export type AttendanceStatus =
+    | 'present'
+    | 'late'
+    | 'absent'
+    | 'excused'
+    | 'justified';
+
+export interface AttendanceRecord {
+    id: number;
+    event_id: number;
+    student_id: number;
+    enrollment_id?: number | null;
+    parish_id: number;
+    attendance_status: AttendanceStatus | string;
+    check_in_time?: string | null;
+    check_out_time?: string | null;
+    points_earned?: number | string;
+    max_points?: number | string;
+    recorded_by: number;
+    recorded_at?: string | null;
+    gps_lat?: number | string | null;
+    gps_lng?: number | string | null;
+    device_id?: string | null;
+    is_verified: boolean;
+    justification_reason?: string | null;
+    justification_document_path?: string | null;
+    justified_by?: number | null;
+    justified_at?: string | null;
+    is_synced?: boolean;
+    is_active: boolean;
+    student?: {
+        id: number;
+        first_name: string;
+        last_name: string;
+        second_last_name?: string | null;
+        full_name?: string;
+        parish_id?: number;
+        qr_code?: string | null;
+    } | null;
+    event?: {
+        id: number;
+        event_name: string;
+        event_type?: string;
+        event_date: string;
+        parish_id?: number;
+    } | null;
+    recorder?: {
+        id: number;
+        name: string;
+        last_name: string;
+        full_name?: string;
+    } | null;
+    parish?: ParishSummary | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export type SacramentCanonicalType = 'bautismo' | 'primera_comunion' | 'confirmacion';
+
+export interface SacramentRecord {
+    id: number;
+    student_id: number;
+    parish_id: number;
+    sacrament_type: SacramentCanonicalType | string;
+    sacrament_type_label?: string;
+    sacrament_date: string;
+    church_name?: string | null;
+    minister_name?: string | null;
+    minister_title?: string | null;
+    certificate_number?: string | null;
+    is_verified: boolean;
+    is_active: boolean;
+    student?: Student | null;
+    parish?: ParishSummary | null;
+    active_certificate?: {
+        id: number;
+        certificate_folio: string;
+        verification_code: string;
+        is_cancelled: boolean;
+    } | null;
+}
+
 export interface FlashMessages {
     success?: string | null;
     error?: string | null;

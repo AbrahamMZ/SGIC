@@ -15,7 +15,6 @@ interface NavItem {
     icon: string;
     href: string;
     roles: UserRole[];
-    inertia?: boolean;
 }
 
 const props = withDefaults(
@@ -66,21 +65,18 @@ const navItems = computed<NavItem[]>(() => {
             icon: 'mdi-view-dashboard-outline',
             href: '/dashboard',
             roles: ['admin', 'secretario', 'catequista', 'tesorera', 'padre'],
-            inertia: true,
         },
         {
             title: 'Parroquias',
             icon: 'mdi-church',
             href: '/parishes',
             roles: ['admin'],
-            inertia: true,
         },
         {
             title: 'Usuarios',
             icon: 'mdi-account-group-outline',
             href: '/users',
             roles: ['admin'],
-            inertia: true,
         },
         {
             title: 'Estudiantes',
@@ -100,33 +96,83 @@ const navItems = computed<NavItem[]>(() => {
             href: '/liturgical-calendar',
             roles: ['admin', 'secretario', 'catequista'],
         },
-        // Worker D — sección académica (no remover items de Dashboard/Parroquias/Usuarios)
+        {
+            title: 'Asistencias',
+            icon: 'mdi-clipboard-account-outline',
+            href: '/attendance',
+            roles: ['admin', 'secretario', 'catequista'],
+        },
+        {
+            title: 'Escanear QR',
+            icon: 'mdi-qrcode-scan',
+            href: '/attendance/scan',
+            roles: ['admin', 'secretario', 'catequista'],
+        },
         {
             title: 'Categorías',
             icon: 'mdi-shape-outline',
             href: '/evaluation-categories',
             roles: ['admin', 'secretario'],
-            inertia: true,
         },
         {
             title: 'Evaluaciones',
             icon: 'mdi-clipboard-check-outline',
             href: '/evaluations',
             roles: ['admin', 'secretario', 'catequista'],
-            inertia: true,
         },
         {
             title: 'Elegibilidad',
             icon: 'mdi-shield-check-outline',
             href: '/eligibility',
             roles: ['admin', 'secretario'],
-            inertia: true,
         },
         {
-            title: 'Administración',
-            icon: 'mdi-shield-account-outline',
-            href: '/admin',
-            roles: ['admin'],
+            title: 'Recuperación',
+            icon: 'mdi-restore',
+            href: '/recovery',
+            roles: ['admin', 'secretario', 'catequista'],
+        },
+        {
+            title: 'Revisión especial',
+            icon: 'mdi-account-tie-outline',
+            href: '/special-review',
+            roles: ['admin', 'secretario'],
+        },
+        {
+            title: 'Sacramentos',
+            icon: 'mdi-cross-outline',
+            href: '/sacraments',
+            roles: ['admin', 'secretario'],
+        },
+        {
+            title: 'Conceptos financieros',
+            icon: 'mdi-cash-multiple',
+            href: '/finance/concepts',
+            roles: ['admin', 'tesorera'],
+        },
+        {
+            title: 'Transacciones',
+            icon: 'mdi-receipt-text-outline',
+            href: '/finance/transactions',
+            roles: ['admin', 'tesorera'],
+        },
+        {
+            title: 'Mantenimiento',
+            icon: 'mdi-calendar-month',
+            href: '/finance/maintenance',
+            roles: ['admin', 'tesorera'],
+        },
+        {
+            title: 'Caja',
+            icon: 'mdi-cash-register',
+            href: '/finance/cash-registers',
+            roles: ['admin', 'tesorera'],
+        },
+        {
+            title: 'Cooperativa',
+            icon: 'mdi-store-outline',
+            href: '/finance/store',
+            roles: ['admin', 'tesorera'],
         },
     ];
 
@@ -191,30 +237,20 @@ const logout = (): void => {
             </div>
 
             <v-list nav density="comfortable" class="px-2">
-                <template v-for="item in navItems" :key="item.title">
-                    <Link
-                        v-if="item.inertia"
-                        :href="item.href"
-                        class="text-decoration-none"
-                    >
-                        <v-list-item
-                            :active="isActive(item.href)"
-                            color="primary"
-                            rounded="lg"
-                            :prepend-icon="item.icon"
-                            :title="item.title"
-                        />
-                    </Link>
-
+                <Link
+                    v-for="item in navItems"
+                    :key="item.title"
+                    :href="item.href"
+                    class="text-decoration-none"
+                >
                     <v-list-item
-                        v-else
-                        :title="item.title"
-                        :prepend-icon="item.icon"
-                        :href="item.href"
-                        rounded="lg"
+                        :active="isActive(item.href)"
                         color="primary"
+                        rounded="lg"
+                        :prepend-icon="item.icon"
+                        :title="item.title"
                     />
-                </template>
+                </Link>
             </v-list>
         </v-navigation-drawer>
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
 
@@ -25,6 +26,11 @@ class LiturgicalCalendar extends Model
         'start_time',
         'end_time',
         'location',
+        'gps_lat',
+        'gps_lng',
+        'gps_radius_meters',
+        'is_mandatory',
+        'max_attendance_points',
         'description',
         'responsible_user_id',
         'is_recurring',
@@ -39,6 +45,10 @@ class LiturgicalCalendar extends Model
      */
     protected $casts = [
         'event_date' => 'date',
+        'gps_lat' => 'decimal:8',
+        'gps_lng' => 'decimal:8',
+        'max_attendance_points' => 'decimal:2',
+        'is_mandatory' => 'boolean',
         'is_recurring' => 'boolean',
         'is_active' => 'boolean',
     ];
@@ -102,5 +112,13 @@ class LiturgicalCalendar extends Model
     public function responsibleUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsible_user_id');
+    }
+
+    /**
+     * @return HasMany<Attendance>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class, 'event_id');
     }
 }

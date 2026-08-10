@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SacramentEligibility extends Model
 {
@@ -135,5 +136,21 @@ class SacramentEligibility extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * @return HasMany<RecoveryProcess, $this>
+     */
+    public function recoveryProcesses(): HasMany
+    {
+        return $this->hasMany(RecoveryProcess::class, 'sacrament_eligibility_id');
+    }
+
+    /**
+     * @return HasMany<SpecialReviewProcess, $this>
+     */
+    public function specialReviewProcesses(): HasMany
+    {
+        return $this->hasMany(SpecialReviewProcess::class, 'sacrament_eligibility_id');
     }
 }
