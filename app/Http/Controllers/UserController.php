@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\Parish;
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -118,10 +119,14 @@ class UserController extends Controller
      */
     public function edit(User $user): Response
     {
+        $user->load('extraPermissions:id,name,label');
+
         return Inertia::render('Users/Edit', [
             'user' => $user->append('full_name'),
             'parishes' => Parish::query()->active()->orderBy('name')->get(['id', 'name']),
             'roles' => User::ALLOWED_ROLES,
+            'permissions' => Permission::query()->orderBy('label')->get(['id', 'name', 'label']),
+            'userPermissionIds' => $user->extraPermissions->pluck('id')->all(),
         ]);
     }
 
@@ -135,12 +140,19 @@ class UserController extends Controller
         }
 
         $data = $request->validated();
+        $permissionIds = $data['permission_ids'] ?? null;
+        unset($data['permission_ids']);
 
         if (empty($data['password'])) {
             unset($data['password']);
         }
 
         $user->update($data);
+
+        if (is_array($permissionIds)) {
+            $user->extraPermissions()->sync($permissionIds);
+        }
+
         $user->append('full_name');
 
         if ($request->wantsJson()) {

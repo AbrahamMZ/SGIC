@@ -2,6 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\AcademicLevel;
+use App\Models\Document;
+use App\Models\Enrollment;
+use App\Models\EvaluationCategory;
+use App\Models\FamilyContact;
+use App\Models\LiturgicalCalendar;
+use App\Models\Parish;
+use App\Models\Student;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -17,6 +26,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ParishSeeder::class,
             UserSeeder::class,
+            PermissionSeeder::class,
             AcademicLevelSeeder::class,
             StudentSeeder::class,
             FamilyContactSeeder::class,
@@ -29,16 +39,16 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('✅ ¡Seed completado exitosamente!');
         $this->command->info('📊 Resumen de datos creados:');
-        $this->command->info('  - Parroquias: ' . \App\Models\Parish::count());
-        $this->command->info('  - Usuarios: ' . \App\Models\User::count());
-        $this->command->info('  - Niveles Académicos: ' . \App\Models\AcademicLevel::count());
-        $this->command->info('  - Estudiantes: ' . \App\Models\Student::count());
-        $this->command->info('  - Contactos Familiares: ' . \App\Models\FamilyContact::count());
-        $this->command->info('  - Documentos: ' . \App\Models\Document::count());
-        $this->command->info('  - Inscripciones: ' . \App\Models\Enrollment::count());
-        $this->command->info('  - Eventos del Calendario Litúrgico: ' . \App\Models\LiturgicalCalendar::count());
-        $this->command->info('  - Categorías de evaluación: ' . \App\Models\EvaluationCategory::count());
-        
+        $this->command->info('  - Parroquias: '.Parish::count());
+        $this->command->info('  - Usuarios: '.User::count());
+        $this->command->info('  - Niveles Académicos: '.AcademicLevel::count());
+        $this->command->info('  - Estudiantes: '.Student::count());
+        $this->command->info('  - Contactos Familiares: '.FamilyContact::count());
+        $this->command->info('  - Documentos: '.Document::count());
+        $this->command->info('  - Inscripciones: '.Enrollment::count());
+        $this->command->info('  - Eventos del Calendario Litúrgico: '.LiturgicalCalendar::count());
+        $this->command->info('  - Categorías de evaluación: '.EvaluationCategory::count());
+
         $this->command->info('');
         $this->command->info('🔐 Credenciales de acceso por defecto:');
         $this->command->info('  Admin: admin@sigc.local / admin123');

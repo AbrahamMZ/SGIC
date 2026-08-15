@@ -19,3 +19,6 @@ Rutas bajo `/finance/*` solo `admin` + `tesorera`. Conceptos default: inscripci√
 
 ## Auditor√≠a y notificaciones
 Trait `AuditsActions` en Attendance, Transaction, Sacrament escribe `audit_logs` en created/updated. `NotifiesFamily` bound a `LogFamilyNotifier`; WhatsApp (`WhatsAppCloudFamilyNotifier`) deferred.
+
+## CurrentSchoolYear and hasPermission
+Resolve the active school year with App\Support\CurrentSchoolYear (name/recordForParish), not by inferring from enrollments. Authorize with role: middleware plus User::hasPermission() (user override OR role_permissions). Do not add Policies, Gates, or Spatie.

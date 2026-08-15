@@ -2,53 +2,97 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
 
 class Enrollment extends Model
 {
     use HasFactory;
 
+    public const STATUS_DRAFT = 'draft';
+
+    public const STATUS_PENDING_PAYMENT = 'pending_payment';
+
+    public const STATUS_LATE_PENDING = 'late_pending';
+
+    public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_COMPLETED = 'completed';
+
     /**
-     * The attributes that are mass assignable.
-     *
+     * @var list<string>
+     */
+    public const STATUSES = [
+        self::STATUS_DRAFT,
+        self::STATUS_PENDING_PAYMENT,
+        self::STATUS_LATE_PENDING,
+        self::STATUS_ACTIVE,
+        self::STATUS_REJECTED,
+        self::STATUS_CANCELLED,
+        self::STATUS_COMPLETED,
+    ];
+
+    /**
      * @var array<int, string>
      */
     protected $fillable = [
         'student_id',
         'academic_level_id',
         'parish_id',
+        'school_year_id',
         'enrollment_date',
         'school_year',
         'status',
         'observation',
         'is_active',
+        'payment_transaction_id',
+        'late_authorized_by',
+        'late_authorized_at',
+        'group_id',
     ];
 
     /**
-     * The attributes that should be cast.
-     *
      * @var array<string, string>
      */
     protected $casts = [
         'enrollment_date' => 'date',
+        'late_authorized_at' => 'datetime',
         'is_active' => 'boolean',
     ];
 
     /**
-     * Indicates if the model should be timestamped.
-     *
-     * @var bool
+     * @var array<int, string>
      */
-    public $timestamps = true;
+    protected $appends = [
+        'status_label',
+    ];
 
     /**
-     * Scope a query to only include active enrollments.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * Spanish label for enrollment status.
+     */
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            self::STATUS_DRAFT => 'Borrador',
+            self::STATUS_PENDING_PAYMENT => 'Pendiente de pago',
+            self::STATUS_LATE_PENDING => 'Extemporánea pendiente',
+            self::STATUS_ACTIVE => 'Activa',
+            self::STATUS_REJECTED => 'Rechazada',
+            self::STATUS_CANCELLED => 'Cancelada',
+            self::STATUS_COMPLETED => 'Completada',
+            default => (string) $this->status,
+        };
+    }
+
+    /**
+     * @param  Builder<Enrollment>  $query
+     * @return Builder<Enrollment>
      */
     public function scopeActive(Builder $query): Builder
     {
@@ -56,11 +100,8 @@ class Enrollment extends Model
     }
 
     /**
-     * Scope a query to only include enrollments for a specific school year.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $year
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder<Enrollment>  $query
+     * @return Builder<Enrollment>
      */
     public function scopeSchoolYear(Builder $query, string $year): Builder
     {
@@ -68,11 +109,8 @@ class Enrollment extends Model
     }
 
     /**
-     * Scope a query to only include enrollments with a specific status.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $status
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  Builder<Enrollment>  $query
+     * @return Builder<Enrollment>
      */
     public function scopeStatus(Builder $query, string $status): Builder
     {
@@ -80,9 +118,7 @@ class Enrollment extends Model
     }
 
     /**
-     * Get the student associated with the enrollment.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Student, Enrollment>
+     * @return BelongsTo<Student, $this>
      */
     public function student(): BelongsTo
     {
@@ -90,9 +126,7 @@ class Enrollment extends Model
     }
 
     /**
-     * Get the academic level associated with the enrollment.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<AcademicLevel, Enrollment>
+     * @return BelongsTo<AcademicLevel, $this>
      */
     public function academicLevel(): BelongsTo
     {
@@ -100,12 +134,42 @@ class Enrollment extends Model
     }
 
     /**
-     * Get the parish associated with the enrollment.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Parish, Enrollment>
+     * @return BelongsTo<Parish, $this>
      */
     public function parish(): BelongsTo
     {
         return $this->belongsTo(Parish::class);
+    }
+
+    /**
+     * @return BelongsTo<SchoolYear, $this>
+     */
+    public function schoolYearRecord(): BelongsTo
+    {
+        return $this->belongsTo(SchoolYear::class, 'school_year_id');
+    }
+
+    /**
+     * @return BelongsTo<Transaction, $this>
+     */
+    public function paymentTransaction(): BelongsTo
+    {
+        return $this->belongsTo(Transaction::class, 'payment_transaction_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function lateAuthorizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'late_authorized_by');
+    }
+
+    /**
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
     }
 }

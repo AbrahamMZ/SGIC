@@ -1,26 +1,32 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\StudentController;
-use App\Http\Controllers\EnrollmentController;
-use App\Http\Controllers\LiturgicalCalendarController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceQrController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CashRegisterController;
+use App\Http\Controllers\CurriculumScheduleController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ParishController;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\EligibilityController;
+use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\EvaluationCategoryController;
 use App\Http\Controllers\EvaluationController;
-use App\Http\Controllers\EligibilityController;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\FakePaymentController;
+use App\Http\Controllers\FinancialConceptController;
+use App\Http\Controllers\GroupController;
+use App\Http\Controllers\LiturgicalCalendarController;
+use App\Http\Controllers\MaintenancePaymentController;
+use App\Http\Controllers\ParishController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\RecoveryProcessController;
 use App\Http\Controllers\SacramentCertificateVerificationController;
 use App\Http\Controllers\SacramentController;
+use App\Http\Controllers\SchoolYearController;
 use App\Http\Controllers\SpecialReviewProcessController;
-use App\Http\Controllers\FinancialConceptController;
-use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\MaintenancePaymentController;
-use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\StudentController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -55,13 +61,16 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 Route::get('/certificates/verify', SacramentCertificateVerificationController::class)
     ->name('certificates.verify');
 
+Route::post('/webhooks/payments/fake', [PaymentWebhookController::class, 'fake'])
+    ->name('webhooks.payments.fake');
+
 /*
 |--------------------------------------------------------------------------
 | Rutas Protegidas (requieren autenticación)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth'])->group(function () {
-    
+
     // Dashboard - Accesible para todos los usuarios autenticados
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -79,7 +88,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{student}/edit', [StudentController::class, 'edit'])->name('edit');
         Route::put('/{student}', [StudentController::class, 'update'])->name('update');
         Route::delete('/{student}', [StudentController::class, 'destroy'])->name('destroy');
-        
+
         // Solo admin puede eliminar permanentemente
         Route::delete('/{student}/force', [StudentController::class, 'forceDelete'])
             ->name('force-delete')
@@ -92,7 +101,7 @@ Route::middleware(['auth'])->group(function () {
     |------------------------------------------------------------------
     | Roles permitidos: admin, secretario
     */
-    Route::middleware(['role:admin,secretario'])->prefix('enrollments')->name('enrollments.')->group(function () {
+    Route::middleware(['role:admin,secretario,tesorera'])->prefix('enrollments')->name('enrollments.')->group(function () {
         Route::get('/', [EnrollmentController::class, 'index'])->name('index');
         Route::get('/create', [EnrollmentController::class, 'create'])->name('create');
         Route::post('/', [EnrollmentController::class, 'store'])->name('store');
@@ -100,10 +109,58 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{enrollment}/edit', [EnrollmentController::class, 'edit'])->name('edit');
         Route::put('/{enrollment}', [EnrollmentController::class, 'update'])->name('update');
         Route::delete('/{enrollment}', [EnrollmentController::class, 'destroy'])->name('destroy');
-        
-        // API: Obtener año lectivo actual
+        Route::post('/{enrollment}/authorize-late', [EnrollmentController::class, 'authorizeLate'])
+            ->name('authorize-late');
+
         Route::get('/api/current-school-year', [EnrollmentController::class, 'getCurrentSchoolYear'])
             ->name('api.current-school-year');
+    });
+
+    Route::middleware(['role:admin,tesorera'])->post('/enrollments/{enrollment}/pay/cash', [EnrollmentController::class, 'payCash'])
+        ->name('enrollments.pay.cash');
+    Route::middleware(['role:admin,secretario,tesorera'])->post('/enrollments/{enrollment}/pay/online', [FakePaymentController::class, 'start'])
+        ->name('enrollments.pay.online');
+    Route::middleware(['auth'])->get('/payments/fake/{intent}', [FakePaymentController::class, 'show'])
+        ->name('payments.fake.show');
+    Route::middleware(['auth'])->post('/payments/fake/{intent}/confirm', [FakePaymentController::class, 'confirm'])
+        ->name('payments.fake.confirm');
+
+    /*
+    |------------------------------------------------------------------
+    | Módulo de Años lectivos
+    |------------------------------------------------------------------
+    | Roles permitidos: admin, secretario
+    */
+    Route::middleware(['role:admin,secretario'])->prefix('school-years')->name('school-years.')->group(function () {
+        Route::get('/', [SchoolYearController::class, 'index'])->name('index');
+        Route::get('/create', [SchoolYearController::class, 'create'])->name('create');
+        Route::post('/', [SchoolYearController::class, 'store'])->name('store');
+        Route::get('/{school_year}', [SchoolYearController::class, 'show'])->name('show');
+        Route::get('/{school_year}/edit', [SchoolYearController::class, 'edit'])->name('edit');
+        Route::put('/{school_year}', [SchoolYearController::class, 'update'])->name('update');
+        Route::post('/{school_year}/activate', [SchoolYearController::class, 'activate'])->name('activate');
+        Route::delete('/{school_year}', [SchoolYearController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware(['role:admin,secretario,catequista'])->prefix('groups')->name('groups.')->group(function () {
+        Route::get('/', [GroupController::class, 'index'])->name('index');
+        Route::get('/create', [GroupController::class, 'create'])->name('create');
+        Route::post('/', [GroupController::class, 'store'])->name('store');
+        Route::get('/{group}', [GroupController::class, 'show'])->name('show');
+        Route::get('/{group}/edit', [GroupController::class, 'edit'])->name('edit');
+        Route::put('/{group}', [GroupController::class, 'update'])->name('update');
+        Route::delete('/{group}', [GroupController::class, 'destroy'])->name('destroy');
+        Route::post('/{group}/catechists', [GroupController::class, 'assignCatechist'])->name('catechists.store');
+        Route::post('/{group}/students', [GroupController::class, 'assignStudent'])->name('students.store');
+    });
+
+    Route::middleware(['role:admin,secretario'])->prefix('curriculum-schedules')->name('curriculum-schedules.')->group(function () {
+        Route::get('/', [CurriculumScheduleController::class, 'index'])->name('index');
+        Route::get('/create', [CurriculumScheduleController::class, 'create'])->name('create');
+        Route::post('/', [CurriculumScheduleController::class, 'store'])->name('store');
+        Route::get('/{curriculum_schedule}', [CurriculumScheduleController::class, 'show'])->name('show');
+        Route::delete('/{curriculum_schedule}', [CurriculumScheduleController::class, 'destroy'])->name('destroy');
+        Route::post('/{curriculum_schedule}/materialize', [CurriculumScheduleController::class, 'materialize'])->name('materialize');
     });
 
     /*
@@ -120,7 +177,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{liturgicalCalendar}/edit', [LiturgicalCalendarController::class, 'edit'])->name('edit');
         Route::put('/{liturgicalCalendar}', [LiturgicalCalendarController::class, 'update'])->name('update');
         Route::delete('/{liturgicalCalendar}', [LiturgicalCalendarController::class, 'destroy'])->name('destroy');
-        
+
         // API: Eventos para calendario (FullCalendar, etc.)
         Route::get('/api/events', [LiturgicalCalendarController::class, 'getEventsForCalendar'])
             ->name('api.events');
@@ -260,10 +317,17 @@ Route::middleware(['auth'])->group(function () {
     | Roles permitidos: admin, secretario, catequista
     | Offline sync completo aplazado; attendance_sync_queue es stub.
     */
+    Route::middleware(['role:padre'])->get('/attendance/my-qr', [AttendanceQrController::class, 'myQr'])
+        ->name('attendance.my-qr');
+    Route::middleware(['role:padre,admin,secretario,catequista'])->post('/attendance/qr/issue', [AttendanceQrController::class, 'issue'])
+        ->name('attendance.qr.issue');
+
     Route::middleware(['role:admin,secretario,catequista'])->prefix('attendance')->name('attendance.')->group(function () {
         Route::get('/', [AttendanceController::class, 'index'])->name('index');
         Route::get('/scan', [AttendanceController::class, 'scan'])->name('scan');
+        Route::get('/kiosk', [AttendanceQrController::class, 'kiosk'])->name('kiosk');
         Route::post('/register', [AttendanceController::class, 'register'])->name('register');
+        Route::post('/qr/record', [AttendanceQrController::class, 'record'])->name('qr.record');
         Route::post('/bulk', [AttendanceController::class, 'bulk'])->name('bulk');
         Route::get('/{attendance}/justify', [AttendanceController::class, 'justifyForm'])->name('justify');
         Route::post('/{attendance}/justify', [AttendanceController::class, 'justify'])->name('justify.store');

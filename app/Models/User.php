@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -72,12 +74,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the user's full name.
-     *
-     * @return string
      */
     public function getFullNameAttribute(): string
     {
-        return trim($this->name . ' ' . $this->last_name);
+        return trim($this->name.' '.$this->last_name);
     }
 
     /**
@@ -105,7 +105,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Get the parish associated with the user.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Parish, User>
+     * @return BelongsTo<Parish, User>
      */
     public function parish(): BelongsTo
     {
@@ -115,10 +115,41 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Get the liturgical calendar events where the user is responsible.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<LiturgicalCalendar>
+     * @return HasMany<LiturgicalCalendar>
      */
     public function liturgicalCalendars(): HasMany
     {
         return $this->hasMany(LiturgicalCalendar::class, 'responsible_user_id');
+    }
+
+    /**
+     * Extra permissions granted to this user beyond their role.
+     *
+     * @return BelongsToMany<Permission, $this>
+     */
+    public function extraPermissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'user_permissions')->withTimestamps();
+    }
+
+    /**
+     * Whether the user has a named permission via role matrix or user override.
+     */
+    public function hasPermission(string $name): bool
+    {
+        $permission = Permission::query()->where('name', $name)->first();
+
+        if (! $permission) {
+            return false;
+        }
+
+        if ($this->extraPermissions()->where('permissions.id', $permission->id)->exists()) {
+            return true;
+        }
+
+        return DB::table('role_permissions')
+            ->where('permission_id', $permission->id)
+            ->where('role', $this->role)
+            ->exists();
     }
 }

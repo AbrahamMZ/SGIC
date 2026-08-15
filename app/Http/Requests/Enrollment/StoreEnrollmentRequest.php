@@ -2,23 +2,18 @@
 
 namespace App\Http\Requests\Enrollment;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreEnrollmentRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return true; // La autorización se maneja en el middleware
+        return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -27,16 +22,13 @@ class StoreEnrollmentRequest extends FormRequest
             'academic_level_id' => ['required', 'exists:academic_levels,id'],
             'parish_id' => ['required', 'exists:parishes,id'],
             'enrollment_date' => ['required', 'date'],
-            'school_year' => ['required', 'string', 'max:9'],
-            'status' => ['sometimes', Rule::in(['active', 'inactive', 'completed', 'cancelled'])],
+            'school_year_id' => ['nullable', 'exists:school_years,id'],
+            'school_year' => ['nullable', 'string', 'max:9'],
             'observation' => ['nullable', 'string'],
-            'is_active' => ['boolean'],
         ];
     }
 
     /**
-     * Get custom messages for validator errors.
-     *
      * @return array<string, string>
      */
     public function messages(): array
@@ -50,8 +42,16 @@ class StoreEnrollmentRequest extends FormRequest
             'parish_id.exists' => 'La parroquia seleccionada no existe.',
             'enrollment_date.required' => 'La fecha de inscripción es obligatoria.',
             'enrollment_date.date' => 'La fecha de inscripción debe ser una fecha válida.',
-            'school_year.required' => 'El año lectivo es obligatorio.',
-            'status.in' => 'El estado debe ser uno de: active, inactive, completed, cancelled.',
+            'school_year_id.exists' => 'El año lectivo seleccionado no existe.',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $user = $this->user();
+
+        if ($user && $user->role !== 'admin' && $user->parish_id) {
+            $this->merge(['parish_id' => $user->parish_id]);
+        }
     }
 }

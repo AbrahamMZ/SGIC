@@ -10,6 +10,9 @@ const props = defineProps<{
     parishes: ParishSummary[];
     defaultParishId: number | null;
     currentSchoolYear: string;
+    currentSchoolYearId?: number | null;
+    enrollmentWindowOpen?: boolean;
+    canLateAuthorize?: boolean;
     statuses: string[];
 }>();
 
@@ -18,10 +21,8 @@ const form = useForm({
     academic_level_id: null as number | null,
     parish_id: props.defaultParishId,
     enrollment_date: new Date().toISOString().slice(0, 10),
-    school_year: props.currentSchoolYear,
-    status: 'active',
+    school_year_id: props.currentSchoolYearId,
     observation: '',
-    is_active: true,
 });
 
 const studentOptions = computed(() =>
@@ -41,17 +42,6 @@ const levelOptions = computed(() =>
 
 const parishOptions = computed(() =>
     props.parishes.map((p) => ({ title: p.name, value: p.id })),
-);
-
-const statusLabels: Record<string, string> = {
-    active: 'Activa',
-    inactive: 'Inactiva',
-    completed: 'Completada',
-    cancelled: 'Cancelada',
-};
-
-const statusOptions = computed(() =>
-    props.statuses.map((value) => ({ title: statusLabels[value] || value, value })),
 );
 
 watch(
@@ -135,29 +125,18 @@ const submit = (): void => {
                         </v-col>
                         <v-col cols="12" md="6">
                             <v-text-field
-                                v-model="form.school_year"
+                                :model-value="currentSchoolYear"
                                 label="Año lectivo"
-                                :error-messages="form.errors.school_year"
-                                required
+                                disabled
                             />
                         </v-col>
-                        <v-col cols="12" md="6">
-                            <v-select
-                                v-model="form.status"
-                                :items="statusOptions"
-                                item-title="title"
-                                item-value="value"
-                                label="Estado"
-                                :error-messages="form.errors.status"
-                            />
-                        </v-col>
-                        <v-col cols="12" md="6">
-                            <v-switch
-                                v-model="form.is_active"
-                                label="Inscripción activa"
-                                color="primary"
-                                :error-messages="form.errors.is_active"
-                            />
+                        <v-col v-if="enrollmentWindowOpen === false" cols="12">
+                            <v-alert type="warning" variant="tonal">
+                                La ventana de inscripción está cerrada.
+                                {{ canLateAuthorize
+                                    ? 'Se registrará como extemporánea y requerirá autorización.'
+                                    : 'Se requiere permiso para inscripción extemporánea.' }}
+                            </v-alert>
                         </v-col>
                         <v-col cols="12">
                             <v-textarea

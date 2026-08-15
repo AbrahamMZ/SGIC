@@ -8,6 +8,8 @@ const props = defineProps<{
     event: LiturgicalEvent;
     parishes: ParishSummary[];
     users: Array<Pick<User, 'id' | 'name' | 'last_name' | 'role'>>;
+    groups: Array<{ id: number; name: string }>;
+    catechists: Array<Pick<User, 'id' | 'name' | 'last_name'>>;
     eventTypes: Array<{ title: string; value: string }>;
 }>();
 
@@ -37,6 +39,8 @@ const form = useForm({
         : 10,
     description: props.event.description ?? '',
     responsible_user_id: props.event.responsible_user_id,
+    group_ids: (props.event.groups ?? []).map((group) => group.id),
+    catechist_ids: (props.event.catechists ?? []).map((catechist) => catechist.id),
     is_recurring: Boolean(props.event.is_recurring),
     recurrence_pattern: props.event.recurrence_pattern ?? '',
     is_active: Boolean(props.event.is_active),
@@ -50,6 +54,17 @@ const userOptions = computed(() =>
     props.users.map((u) => ({
         title: `${u.name} ${u.last_name}`,
         value: u.id,
+    })),
+);
+
+const groupOptions = computed(() =>
+    props.groups.map((g) => ({ title: g.name, value: g.id })),
+);
+
+const catechistOptions = computed(() =>
+    props.catechists.map((c) => ({
+        title: `${c.name} ${c.last_name}`,
+        value: c.id,
     })),
 );
 
@@ -184,6 +199,32 @@ const submit = (): void => {
                                 label="Responsable"
                                 clearable
                                 :error-messages="form.errors.responsible_user_id"
+                            />
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-select
+                                v-model="form.group_ids"
+                                :items="groupOptions"
+                                item-title="title"
+                                item-value="value"
+                                label="Grupos"
+                                multiple
+                                chips
+                                closable-chips
+                                :error-messages="form.errors.group_ids"
+                            />
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-select
+                                v-model="form.catechist_ids"
+                                :items="catechistOptions"
+                                item-title="title"
+                                item-value="value"
+                                label="Catequistas"
+                                multiple
+                                chips
+                                closable-chips
+                                :error-messages="form.errors.catechist_ids"
                             />
                         </v-col>
                         <v-col cols="12">

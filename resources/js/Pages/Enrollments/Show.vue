@@ -6,6 +6,8 @@ import type { Enrollment } from '@/types';
 
 const props = defineProps<{
     enrollment: Enrollment;
+    canPayCash?: boolean;
+    canAuthorizeLate?: boolean;
 }>();
 
 const studentName = computed(
@@ -18,13 +20,36 @@ const studentName = computed(
 );
 
 const statusLabels: Record<string, string> = {
+    draft: 'Borrador',
+    pending_payment: 'Pendiente de pago',
+    late_pending: 'Extemporánea pendiente',
     active: 'Activa',
-    inactive: 'Inactiva',
-    completed: 'Completada',
+    rejected: 'Rechazada',
     cancelled: 'Cancelada',
+    completed: 'Completada',
 };
 
 const formatDate = (value?: string | null): string => (value ? value.slice(0, 10) : '—');
+
+const authorizeLate = (): void => {
+    if (!confirm('¿Autorizar esta inscripción extemporánea?')) {
+        return;
+    }
+
+    router.post(route('enrollments.authorize-late', props.enrollment.id));
+};
+
+const payCash = (): void => {
+    if (!confirm('¿Registrar el pago de inscripción en caja y activar la inscripción?')) {
+        return;
+    }
+
+    router.post(route('enrollments.pay.cash', props.enrollment.id));
+};
+
+const payOnline = (): void => {
+    router.post(route('enrollments.pay.online', props.enrollment.id));
+};
 
 const deactivate = (): void => {
     if (!confirm('¿Desactivar esta inscripción?')) {
@@ -51,6 +76,31 @@ const deactivate = (): void => {
                 <Link :href="route('enrollments.edit', enrollment.id)" class="text-decoration-none">
                     <v-btn color="primary" prepend-icon="mdi-pencil">Editar</v-btn>
                 </Link>
+                <v-btn
+                    v-if="canAuthorizeLate && enrollment.status === 'late_pending'"
+                    color="warning"
+                    prepend-icon="mdi-shield-check-outline"
+                    @click="authorizeLate"
+                >
+                    Autorizar extemporánea
+                </v-btn>
+                <v-btn
+                    v-if="canPayCash && enrollment.status === 'pending_payment'"
+                    color="success"
+                    prepend-icon="mdi-cash-register"
+                    @click="payCash"
+                >
+                    Cobrar en caja
+                </v-btn>
+                <v-btn
+                    v-if="enrollment.status === 'pending_payment'"
+                    color="primary"
+                    variant="tonal"
+                    prepend-icon="mdi-credit-card-outline"
+                    @click="payOnline"
+                >
+                    Pago en línea
+                </v-btn>
                 <v-btn
                     v-if="enrollment.is_active"
                     color="warning"

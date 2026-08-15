@@ -88,6 +88,24 @@ const navItems = computed<NavItem[]>(() => {
             title: 'Inscripciones',
             icon: 'mdi-clipboard-text-outline',
             href: '/enrollments',
+            roles: ['admin', 'secretario', 'tesorera'],
+        },
+        {
+            title: 'Años lectivos',
+            icon: 'mdi-calendar-clock-outline',
+            href: '/school-years',
+            roles: ['admin', 'secretario'],
+        },
+        {
+            title: 'Grupos',
+            icon: 'mdi-account-multiple-outline',
+            href: '/groups',
+            roles: ['admin', 'secretario', 'catequista'],
+        },
+        {
+            title: 'Retícula',
+            icon: 'mdi-calendar-text-outline',
+            href: '/curriculum-schedules',
             roles: ['admin', 'secretario'],
         },
         {
@@ -107,6 +125,18 @@ const navItems = computed<NavItem[]>(() => {
             icon: 'mdi-qrcode-scan',
             href: '/attendance/scan',
             roles: ['admin', 'secretario', 'catequista'],
+        },
+        {
+            title: 'Kiosco QR',
+            icon: 'mdi-qrcode',
+            href: '/attendance/kiosk',
+            roles: ['admin', 'secretario', 'catequista'],
+        },
+        {
+            title: 'Mi QR',
+            icon: 'mdi-qrcode-plus',
+            href: '/attendance/my-qr',
+            roles: ['padre'],
         },
         {
             title: 'Categorías',

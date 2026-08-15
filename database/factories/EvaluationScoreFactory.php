@@ -23,6 +23,7 @@ class EvaluationScoreFactory extends Factory
             'evaluation_id' => Evaluation::factory(),
             'evaluation_category_id' => EvaluationCategory::factory(),
             'score' => fake()->randomFloat(2, 0, 100),
+            'qualitative_label' => null,
             'observation' => fake()->optional()->sentence(),
         ];
     }

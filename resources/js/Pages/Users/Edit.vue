@@ -2,12 +2,14 @@
 import { computed } from 'vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import type { AppPageProps, ParishSummary, User, UserRole } from '@/types';
+import type { AppPageProps, ParishSummary, PermissionOption, User, UserRole } from '@/types';
 
 const props = defineProps<{
     user: User;
     parishes: ParishSummary[];
     roles: UserRole[];
+    permissions?: PermissionOption[];
+    userPermissionIds?: number[];
 }>();
 
 const page = usePage<AppPageProps>();
@@ -22,6 +24,7 @@ const form = useForm({
     role: props.user.role,
     parish_id: props.user.parish_id,
     is_active: props.user.is_active,
+    permission_ids: [...(props.userPermissionIds ?? [])],
 });
 
 const roleLabels: Record<UserRole, string> = {
@@ -146,6 +149,22 @@ const submit = (): void => {
                             <div v-if="isSelf" class="text-caption text-medium-emphasis">
                                 No puedes desactivar tu propio usuario.
                             </div>
+                        </v-col>
+                        <v-col v-if="permissions?.length" cols="12">
+                            <div class="text-subtitle-2 mb-2">Permisos adicionales</div>
+                            <p class="text-caption text-medium-emphasis mb-3">
+                                Otorga permisos extra además de los del rol (por ejemplo, autorizar inscripción extemporánea).
+                            </p>
+                            <v-checkbox
+                                v-for="permission in permissions"
+                                :key="permission.id"
+                                v-model="form.permission_ids"
+                                :label="permission.label"
+                                :value="permission.id"
+                                color="primary"
+                                hide-details
+                                density="compact"
+                            />
                         </v-col>
                     </v-row>
 

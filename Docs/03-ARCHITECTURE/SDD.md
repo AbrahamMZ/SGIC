@@ -1,77 +1,332 @@
-## SDD.md \- SOFTWARE DESIGN DOCUMENT \- SISTEMA INTEGRAL DE GESTION CATEQUISTICA (SIGC)
+# SDD — Software Design Document — SIGC v2.0
 
-## PROPÓSITO DEL DOCUMENTO
+**Producto:** Sistema Integral de Gestión Catequística (SIGC)  
+**Versión del documento:** 2.0.0  
+**Fecha:** 2026-08-12  
+**Estado:** Aprobado para revisión (sin implementación de código en esta entrega)  
+**Rama:** `feature/escuela-catequistica-arquitectura`
 
-Este documento de Diseño de Software (SDD) describe la arquitectura técnica, el diseño de la base de datos, los componentes del sistema, las interfaces y la infraestructura del Sistema Integral de Gestión Catequística SIGC desarrollado con PHP Laravel y MySQL. Sirve como guía técnica para el equipo de desarrollo para implementar el sistema conforme a los requisitos definidos en el PRD y asegura que la arquitectura sea escalable, segura y mantenible.
+---
 
-## ARQUITECTURA GENERAL DEL SISTEMA
+## 1. Propósito
 
-El sistema sigue una arquitectura Modelo-Vista-Controlador (MVC) implementada mediante el framework Laravel 11\. El frontend utiliza Blade Templates combinados con Laravel Livewire para interactividad dinámica sin necesidad de una SPA compleja, lo que facilita el mantenimiento y el SEO. La base de datos es MySQL 8.0 gestionada mediante Eloquent ORM. El sistema opera bajo un modelo multi-tenant lógico donde todos los datos están aislados mediante un campo parish\_id en cada tabla relevante y políticas de acceso de Laravel. La aplicación está diseñada como Progressive Web App (PWA) para permitir funcionamiento offline mediante Service Workers y almacenamiento local en el navegador del cliente.
+Este SDD describe la arquitectura técnica objetivo del SIGC para una **Escuela Catequística multi-parroquia**, alineada al código live (Laravel 13 + Inertia/Vue/Vuetify) y a las reglas de negocio bloqueadas en descubrimiento (agosto 2026). Sustituye al SDD v1.0 (Laravel 11 / Blade / Livewire / Tailwind / offline-first como núcleo).
 
-## STACK TECNOLÓGICO DETALLADO
+Audiencia: equipo de desarrollo, revisores de arquitectura y stakeholders parroquiales técnicos.
 
-Lenguaje de programación PHP versión 8.2 o superior con tipado estricto habilitado. Framework Backend Laravel versión 11.x utilizando todas las características modernas disponibles. Base de datos MySQL versión 8.0 o MariaDB 10.6 con motor InnoDB para transacciones. Frontend Blade Templates para renderizado del lado del servidor. Livewire 3.x para componentes reactivos sin escribir JavaScript complejo. Alpine.js para interactividad ligera en el cliente. TailwindCSS 3.x para estilos utilitarios y diseño responsivo. Autenticación Laravel Breeze para scaffolding de autenticación o Laravel Sanctum para APIs si se requiere integración móvil nativa en el futuro. Colas Laravel Queues con driver database o redis para procesamiento asíncrono. Caché Redis o Memcached para optimización de consultas frecuentes. Almacenamiento Local o S3 compatible para archivos subidos (fotos, documentos). Generación de PDF DomPDF o TCPDF para certificados y reportes. Generación de QR Endroid/QR-Code para credenciales. Notificaciones Laravel Notifications con canal personalizado para WhatsApp API.
+---
 
-## DISEÑO DE BASE DE DATOS
+## 2. Contexto técnico
 
-La base de datos está normalizada hasta la tercera forma normal (3FN) para evitar redundancias. Todas las tablas de datos de negocio incluyen las columnas created\_at, updated\_at para auditoría temporal. Todas las tablas de datos parroquiales incluyen parish\_id unsigned bigint nullable con índice para aislamiento multi-tenant. Las claves foráneas están definidas con on delete cascade o restrict según corresponda para integridad referencial. Los campos de texto largo usan tipo TEXT. Los campos monetarios usan DECIMAL(10,2) para precisión exacta. Los campos de fecha usan TIMESTAMP o DATE según necesiten hora. Los campos booleanos usan TINYINT(1). Los campos JSON usan tipo JSON para configuraciones flexibles.
+### 2.1 Stack real (fuente de verdad)
 
-## TABLAS PRINCIPALES DEL ESQUEMA
+| Capa | Tecnología |
+|------|------------|
+| Backend | PHP 8.4 · Laravel 13 · Sanctum · Ziggy · DomPDF |
+| Web | Inertia.js 3 · Vue 3 · TypeScript · Vuetify 4 · PNPM · Vite 8 |
+| Móvil (objetivo) | Flutter iOS/Android (repo separado), online-first |
+| BD | MySQL 8 · Eloquent |
+| Cache/colas | Redis (Docker Compose local) |
+| Pruebas | PHPUnit |
+| Infra local | Docker Compose (`sgic-app`, nginx, MySQL, Redis, Mailpit) |
 
-Tabla users almacena información de acceso con columns id, name, email, password, role, parish\_id, phone, is\_active. Tabla parishes almacena configuración de parroquias con columns id, name, code, address, phone, email, logo\_path, configuration\_json. Tabla students almacena datos de catequizandos con columns id, parish\_id, first\_name, last\_name, birth\_date, gender, address, blood\_type, photo\_path, qr\_code, status. Tabla family\_contacts almacena padres y padrinos con columns id, student\_id, relationship, full\_name, phone, whatsapp\_enabled, email. Tabla documents almacena archivos subidos con columns id, student\_id, type, file\_path, verified\_by, verified\_at. Tabla academic\_levels define la estructura escolar con columns id, parish\_id, level\_number, name, type, min\_age, max\_age, prerequisite\_level. Tabla enrollments vincula estudiantes con niveles con columns id, student\_id, level\_id, academic\_year, status, payment\_status. Tabla liturgical\_calendar almacena eventos con columns id, parish\_id, name, type, date, start\_time, end\_time, location, gps\_lat, gps\_lng, is\_mandatory. Tabla attendance registra asistencias con columns id, event\_id, student\_id, status, check\_in\_time, check\_out\_time, recorded\_by, gps\_lat, gps\_lng, is\_synced. Tabla academic\_evaluations almacena calificaciones con columns id, enrollment\_id, type, category, score, max\_score, weight, evaluated\_by. Tabla compliance\_results guarda cálculo de elegibilidad con columns id, student\_id, level\_id, academic\_year, total\_percentage, status, sacrament\_eligible. Tabla sacraments registra sacramentos con columns id, student\_id, type, date, parish\_id, minister\_name, certificate\_number. Tabla transactions maneja finanzas con columns id, parish\_id, student\_id, concept, amount, type, payment\_method, receipt\_number. Tabla inventory products para cooperativa con columns id, parish\_id, name, price, cost, stock. Tabla audit\_logs para seguridad con columns id, user\_id, action, table\_name, record\_id, old\_values, new\_values, ip\_address.
+### 2.2 Principio rector
 
-## ESTRATEGIA MULTI-TENANT
+> La web (Inertia) y Flutter presentan información y capturan acciones; **Laravel** conserva la autoridad sobre identidad, permisos, negocio, transacciones, datos, auditoría e integraciones.
 
-El aislamiento de datos se implementa mediante un scope global de Laravel llamado ScopeParish que se aplica a todos los modelos que tienen columna parish\_id. Este scope filtra automáticamente todas las consultas para incluir WHERE parish\_id \= auth()-\>user()-\>parish\_id excepto para usuarios con rol super\_admin. Las políticas de Laravel (Policies) validan permisos a nivel de instancia para asegurar que un usuario de la parroquia A no pueda editar datos de la parroquia B incluso si conoce el ID. Los índices de base de datos incluyen siempre parish\_id como primera columna para optimización de consultas filtradas. Las claves foráneas validan existencia de parish\_id antes de insertar registros hijos.
+Los controladores Web y API reutilizan las mismas **Actions / Services**. No hay llamadas HTTP internas Web→API.
 
-## SEGURIDAD Y AUTENTICACIÓN
+### 2.3 Multi-tenancy
 
-La autenticación se gestiona mediante Laravel Session Auth con encriptación de cookies. Las contraseñas se hashean usando bcrypt con costo 12\. El middleware Authenticate verifica sesión activa en todas las rutas protegidas. El middleware EnsureUserHasRole verifica permisos basados en roles definidos en configuración. La protección CSRF está habilitada en todos los formularios POST. La protección XSS se maneja automáticamente por Blade escapando variables por defecto. La protección contra inyección SQL se garantiza usando Eloquent ORM con binding de parámetros. Los datos sensibles en base de datos se encriptan usando cast encrypt de Laravel si es requerido por normativa. Los logs de acceso se almacenan en tabla audit\_logs sin posibilidad de borrado por usuarios normales. El acceso a datos de menores requiere logueo explícito en auditoría cada vez que se visualiza un expediente completo.
+- Aislamiento lógico por `parish_id` en tablas de negocio.
+- Hoy: filtrado **manual** en consultas (sin global scopes / RLS).
+- Objetivo documentado: Policies/Gates + filtros consistentes por parroquia; scopes globales opcionales en fase de fundaciones.
+- Soft-deactivate: `is_active = false` (sin SoftDeletes).
 
-## DISEÑO DE INTERFAZ DE USUARIO
+### 2.4 Repositorios
 
-La interfaz sigue un diseño responsivo mobile-first utilizando TailwindCSS. Los componentes Livewire permiten actualización parcial de páginas sin recarga completa mejorando experiencia en conexiones lentas. El menú de navegación es colapsable en móviles para maximizar espacio de contenido. Los formularios incluyen validación en tiempo real con mensajes de error claros debajo de cada campo. Los botones de acción crítica (eliminar, cancelar) requieren confirmación mediante modal. Los estados de carga muestran spinners o skeletons para feedback visual. Los colores siguen una paleta institucional parroquial configurable mediante variables CSS. La tipografía es sans-serif legible con tamaño mínimo de 16px para cuerpos de texto. Los iconos usan librería SVG ligera para no afectar rendimiento.
+| Repo | Contenido |
+|------|-----------|
+| `SGIC` (este) | Laravel + Inertia web + API `/api/v1` |
+| `sgic-mobile` (futuro) | Flutter iOS/Android |
 
-## ESTRATEGIA OFFLINE-FIRST
+---
 
-El funcionamiento offline se implementa mediante Service Workers registrados en el navegador del cliente. Los assets estáticos (CSS, JS, imágenes) se cachean mediante Cache First strategy. Las peticiones API de lectura se cachean mediante Stale While Revalidate para mostrar datos rápidos. Las peticiones API de escritura (asistencias, evaluaciones) se interceptan y si no hay conexión se guardan en IndexedDB del navegador en una cola de sincronización. Un servicio de sync en el cliente monitorea estado de conexión navigator.onLine y cuando recupera internet envía la cola al servidor mediante job de Laravel. El servidor procesa la cola validando timestamps para evitar duplicados y responde con confirmación para limpiar IndexedDB. La UI muestra indicador visual de estado offline/online en barra superior.
+## 3. Arquitectura lógica
 
-## GENERACIÓN DE DOCUMENTOS PDF
+```mermaid
+flowchart TB
+  Web[Web Inertia Vue Vuetify] --> WC[Web Controllers]
+  Flutter[Flutter iOS Android] --> API["API REST /api/v1 Sanctum"]
+  WC --> APP[Actions y Services]
+  API --> APP
+  APP --> POL[Policies Gates Permissions]
+  APP --> ORM[Eloquent parish_id]
+  ORM --> DB[(MySQL)]
+  APP --> PAY[Payment Strategy cash online]
+  APP --> QR[AttendanceQrToken Service]
+  APP --> EVT[Events Jobs Notifications]
+  EVT --> REDIS[(Redis)]
+  EVT --> STORAGE[(Storage S3 o local)]
+```
 
-La generación de PDFs se realiza en el servidor usando DomPDF para garantizar consistencia de formato. Las plantillas son vistas Blade específicas para PDF con CSS inline compatible. Las imágenes (logos, firmas, QR) se incrustan como base64 o rutas absolutas accesibles. Los folios consecutivos se generan mediante tabla de control en base de datos con bloqueo transaccional para evitar duplicados. Los archivos PDF generados se almacenan en storage/app/private con enlaces temporales firmados para descarga segura. Los QR de verificación en PDFs apuntan a ruta pública sin auth que valida folio en base de datos.
+### Flujo de operación
 
-## INTEGRACIÓN CON WHATSAPP
+```text
+Request → Middleware → Form Request → Policy/Gate
+  → Controller delgado → Action/Service → DB transaction
+  → Event/Job → Inertia redirect | API Resource
+```
 
-La integración se realiza mediante Laravel Notifications con canal personalizado que consume Meta WhatsApp Cloud API. Los números de teléfono se validan formato internacional antes de guardar. Las plantillas de mensajes se almacenan en base de datos para edición sin código. El envío de mensajes se procesa mediante colas para no bloquear respuesta al usuario. Los estados de entrega (sent, delivered, read) se actualizan mediante webhooks de WhatsApp que Laravel recibe y procesa. Los costos de mensajes se monitorean mediante reporte de uso de API para control de presupuesto.
+### Patrones obligatorios
 
-## INFRAESTRUCTURA Y DESPLIEGUE
+- Form Requests para validación.
+- Actions para casos de uso; Services para orquestación.
+- Strategy para cobro (`CashEnrollmentPayment` vs `OnlineEnrollmentPayment`).
+- Transacciones DB en inscripción + pago + asignación de grupo.
+- API Resources para JSON.
+- Auditoría en operaciones sensibles (`AuditsActions` / `audit_logs`).
+- Identificadores en inglés; mensajes de UI/validación en español.
 
-El servidor recomendado es VPS con Ubuntu 22.04 LTS mínimo 2GB RAM 2 vCPU. El stack de servidor incluye Nginx como web server, PHP-FPM 8.2, MySQL 8.0, Redis para caché. El despliegue se automatiza mediante GitHub Actions o Laravel Envoyer. El dominio requiere certificado SSL Let's Encrypt renovado automáticamente. Los backups de base de datos se ejecutan diariamente mediante cron job usando mysqldump y se suben a storage externo (S3 o FTP). Los logs de Laravel se rotan semanalmente para no llenar disco. El monitoreo de uptime se realiza mediante servicio externo que pinguea endpoint de health check cada 5 minutos.
+---
 
-## MANEJO DE ERRORES Y LOGS
+## 4. Actores y permisos
 
-Los errores de producción se registran en archivo daily.log sin mostrar detalles al usuario. El paquete Laravel Telescope se usa en entorno local para debugging. El servicio Sentry se integra en producción para captura de errores excepcionales con trazas completas. Los errores de usuario (validaciones) se muestran mediante sesión flash con mensajes amigables. Los errores de sistema (500) muestran página personalizada con contacto de soporte. Los intentos de acceso no autorizado (403) se registran en auditoría para seguridad.
+### 4.1 Roles actuales (código)
 
-## PRUEBAS Y CALIDAD
+`admin`, `secretario`, `catequista`, `tesorera`, `padre` (`User::ALLOWED_ROLES`). Autorización actual: middleware `role:`.
 
-Las pruebas unitarias se escriben usando PHPUnit cubriendo modelos, servicios y lógica de negocio. Las pruebas de integración verifican interacción entre controladores y base de datos usando base de datos de testing en memoria. Las pruebas E2E se implementan con Laravel Dusk para flujos críticos de navegador. La cobertura mínima requerida es 80 por ciento en módulos críticos (auth, finanzas, sacramentos). El análisis estático de código se realiza con PHPStan nivel 5 para detectar errores antes de runtime. Los estándares de código siguen PSR-12 mediante Laravel Pint para formateo automático.
+### 4.2 Evolución a permisos asignables
 
-## RENDIMIENTO Y OPTIMIZACIÓN
+Se introduce un catálogo de permisos (tabla `permissions` + pivote `role_permission` y/o `user_permission`) sin romper roles. Autorización final vía Gates/Policies.
 
-Las consultas N+1 se previenen usando eager loading con with en Eloquent. Los índices de base de datos se crean en columnas usadas en WHERE, JOIN y ORDER BY. El caché de consultas pesadas se implementa mediante remember de Laravel con TTL adecuado. Los assets se minifican y versionan mediante mix o Vite integrado en Laravel. Las imágenes se optimizan y redimensionan al subir mediante intervención de Intervention Image. La paginación se usa en todos los listados grandes para limitar memoria. Las colas pesadas (envío emails, generación PDFs) se procesan en background workers separados.
+Permisos clave del dominio Escuela Catequística:
 
-## MANTENIMIENTO Y ESCALABILIDAD
+| Permiso | Uso |
+|---------|-----|
+| `enrollments.create` | Crear inscripción |
+| `enrollments.late_authorize` | Autorizar inscripción extemporánea |
+| `enrollments.view` | Ver inscripciones |
+| `groups.manage` | CRUD grupos |
+| `groups.assign` | Asignar estudiantes / catequistas |
+| `attendance.scan` | Escanear QR / registrar asistencia |
+| `evaluations.grade` | Calificar |
+| `payments.record` | Registrar pago en caja |
+| `payments.online.manage` | Configurar / conciliar pagos en línea |
+| `school_years.manage` | Abrir/cerrar año lectivo y ventanas |
+| `curriculum.manage` | Retícula / cronograma de eventos |
 
-El código está modularizado por dominios (Auth, Students, Finance) para facilitar mantenimiento. Las configuraciones sensibles están en archivo .env nunca en código. Las migraciones de base de datos son versionadas y reversibles cuando es posible. La escalabilidad horizontal se permite mediante arquitectura stateless de sesiones (redis o database driver). La base de datos puede escalarse a réplicas de lectura para reportes pesados. El almacenamiento de archivos puede migrar de local a S3 sin cambios de código usando Laravel Filesystem.
+---
 
-## GLOSARIO TÉCNICO
+## 5. Reglas de negocio bloqueadas
 
-Tenant se refiere a cada parroquia como unidad de aislamiento de datos. Scope se refiere a Laravel Global Scope para filtrado automático de parish\_id. Policy se refiere a Laravel Authorization Policy para permisos granulares. Job se refiere a Laravel Queue Job para procesamiento asíncrono. Livewire se refiere a componente full-stack reactivo de Laravel. Migration se refiere a script de control de versiones de esquema de base de datos. Seeder se refiere a script de poblado de datos iniciales o de prueba.
+| ID | Regla |
+|----|--------|
+| BR-PAY-01 | Pago de inscripción en **caja** y **en línea**. |
+| BR-PAY-02 | Sin `Transaction` con `status=paid` del concepto inscripción, ligada a estudiante + nivel + año lectivo → **no** se activa inscripción. |
+| BR-ENR-01 | Máximo **una** inscripción activa por estudiante. |
+| BR-SY-01 | **Un solo** año lectivo con `is_current=true` por parroquia. |
+| BR-SY-02 | Inscripciones solo al año `is_current`. |
+| BR-WIN-01 | Ventana `enrollment_opens_at` / `enrollment_closes_at` por año/parroquia. |
+| BR-WIN-02 | Fuera de ventana solo con permiso `enrollments.late_authorize`. |
+| BR-GRP-01 | Un estudiante → **un grupo** por inscripción. |
+| BR-GRP-02 | Grupo con cupo máximo; catequista **titular** obligatorio; auxiliares permitidos. |
+| BR-GRP-03 | Asignación de grupo: admin, secretario o catequista (con `groups.assign`). |
+| BR-EVT-01 | Eventos asignables a **grupos** y a **catequistas**. |
+| BR-ATT-01 | QR de asistencia **temporal** (web o app). |
+| BR-ATT-02 | Cualquier catequista con `attendance.scan` puede registrar; el sistema resuelve grupo vía inscripción. |
+| BR-RET-01 | Retícula = **cronograma de eventos** por nivel + año lectivo. |
+| BR-CRS-01 | Comunión → Confirmación **no** es secuencia obligatoria de cursos. |
+| BR-EVA-01 | Escala cualitativa mapeada a score **1–100**; alerta si promedio ponderado **≤ 50**. |
 
-## REFERENCIAS Y DEPENDENCIAS
+---
 
-Documentación oficial de Laravel 11\. Documentación de MySQL 8.0. Documentación de TailwindCSS 3\. Documentación de Laravel Livewire 3\. Documentación de Meta WhatsApp Cloud API. Estándares PSR de PHP-FIG. Guías de seguridad OWASP para aplicaciones web. Ley Federal de Protección de Datos Personales de México.
+## 6. Modelo de dominio (delta)
 
-## HISTORIAL DE CAMBIOS
+### 6.1 Entidades nuevas
 
-Versión 1.0.0 fecha 2026-08-01 autor Desarrollador Principal cambios Versión inicial del SDD describiendo arquitectura Laravel y MySQL para proyecto SIGC con detalles de diseño de base de datos seguridad e infraestructura.  
+#### `school_years`
+
+- `parish_id`, `name` (ej. `2025-2026`), `starts_on`, `ends_on`
+- `enrollment_opens_at`, `enrollment_closes_at`
+- `is_current` (único true por parroquia), `is_active`
+
+#### `groups`
+
+- `parish_id`, `school_year_id`, `academic_level_id`
+- `name`, `max_capacity`, `is_active`
+
+#### `group_catechists`
+
+- `group_id`, `user_id`, `role` ∈ {`titular`,`auxiliar`}
+- Constraint: un solo `titular` por grupo
+
+#### Extensión `enrollments`
+
+- `school_year_id` (FK; migrar desde string `school_year`)
+- `group_id` nullable hasta asignación
+- `status` ∈ {`draft`,`pending_payment`,`late_pending`,`active`,`rejected`,`cancelled`,`completed`}
+- `payment_transaction_id` nullable → `transactions.id`
+- `late_authorized_by`, `late_authorized_at`
+
+#### `online_payment_intents` (o campos en `transactions`)
+
+- `provider`, `external_id`, `checkout_url`, `webhook_payload`, `status`
+- Strategy enlaza intent → `Transaction` paid → activa enrollment
+
+#### Pivotes de eventos
+
+- `liturgical_calendar_group` (`event_id`, `group_id`)
+- `liturgical_calendar_catechist` (`event_id`, `user_id`)
+- Conservar `responsible_user_id` como responsable principal opcional
+
+#### `attendance_qr_tokens`
+
+- `student_id`, `token_hash`, `expires_at`, `used_at`, `created_by` (user familia/estudiante)
+- TTL corto (ej. 2–5 minutos); un uso o ventana corta
+
+#### `curriculum_schedules` (retícula)
+
+- `parish_id`, `school_year_id`, `academic_level_id`
+- `title`, `description`, `is_active`
+- Hijos: `curriculum_schedule_items` (`scheduled_on`, `start_time`, `end_time`, `event_type`, `title`, `liturgical_calendar_id` nullable)
+
+### 6.2 Entidades existentes relevantes
+
+- `parishes`, `users`, `students`, `family_contacts`, `academic_levels`
+- `enrollments`, `liturgical_calendars`, `attendances`
+- `evaluations`, `evaluation_categories`, `evaluation_scores`
+- `financial_concepts` (`INS001`), `transactions`, `cash_registers`
+- `sacraments`, `sacrament_certificates`, `sacrament_eligibilities`
+- `audit_logs`
+
+### 6.3 Escala de evaluación cualitativa → numérica
+
+| Etiqueta UI (ES) | Código | Rango score (1–100) | Valor por defecto sugerido |
+|------------------|--------|---------------------|----------------------------|
+| Ocupa atención | `needs_attention` | 1–50 | 40 |
+| Regular | `regular` | 51–70 | 60 |
+| Bueno | `good` | 71–85 | 80 |
+| Excelente | `excellent` | 86–100 | 95 |
+
+El promedio ponderado usa `EvaluationCategory.weight` y scores numéricos. Si promedio ≤ 50 → evento `StudentPerformanceAlert` → notificación familia + roles operativos.
+
+---
+
+## 7. Flujos de caso de uso
+
+### 7.1 Inscripción con pago
+
+```mermaid
+sequenceDiagram
+  participant U as Secretario_Familia
+  participant C as Cliente_Web_o_App
+  participant L as Laravel
+  participant P as Caja_o_Gateway
+
+  U->>C: Solicitar inscripción año actual y nivel
+  C->>L: Validar año current, una activa, ventana
+  alt Fuera de ventana
+    L-->>C: Requiere late_authorize
+    U->>L: Usuario con permiso autoriza
+  end
+  L->>L: Enrollment pending_payment
+  L->>P: Cobro inscripción caja u online
+  P-->>L: Transaction paid + recibo
+  L->>L: status active + group opcional
+  L-->>C: Confirmación
+```
+
+**Action sugerida:** `EnrollStudentAction`  
+**Validaciones:** BR-SY-*, BR-WIN-*, BR-ENR-01, BR-PAY-02, cupo de grupo si se asigna en el mismo flujo.
+
+### 7.2 Asistencia con QR temporal
+
+1. Estudiante/familia (web o Flutter) → `IssueAttendanceQrTokenAction`.
+2. Catequista escanea → `RecordAttendanceFromQrAction`.
+3. Resolver: token válido → student → enrollment `active` del año current → `group_id` → evento (asignado a grupo o catequista, o parroquial).
+4. Idempotencia: unique `(event_id, student_id)`.
+5. Cualquier catequista con `attendance.scan` puede registrar (BR-ATT-02).
+
+### 7.3 Evaluación y alerta
+
+1. Catequista califica con etiqueta o score 1–100.
+2. Al cerrar evaluación / al guardar scores: recalcular promedio ponderado.
+3. Si ≤ 50: notificar vía `NotifiesFamily` (+ log; WhatsApp deferred).
+
+---
+
+## 8. Módulos funcionales (mapa)
+
+| Módulo | Web | API Flutter | Estado código hoy |
+|--------|-----|-------------|-------------------|
+| Auth / Dashboard | Sí | Login `/me` | Parcial (web) |
+| Parroquias / Usuarios | Sí | Lectura limitada | Sí |
+| Estudiantes | Sí | Lectura / QR token | Sí |
+| Años lectivos | Nuevo | Lectura current | No (string) |
+| Inscripciones + pago | Extender | Alta / estado pago | Parcial |
+| Grupos | Nuevo | Listas / asignación | No |
+| Calendario + retícula | Extender | Eventos asignados | Parcial |
+| Asistencias QR temporal | Extender | Emitir + scan | Parcial (QR fijo) |
+| Evaluaciones cualitativas | Extender | Grade | Parcial (numérico) |
+| Finanzas / online | Extender | Checkout / webhook | Caja sí; online no |
+| Sacramentos / elegibilidad | Sí | Lectura | Sí |
+| Auditoría | Backend | — | Parcial |
+
+Detalle por módulo: `Docs/08-MODULES/` (ver `MODULE_GROUPS.md`, `MODULE_ENROLLMENTS.md`, actualizaciones de attendance/evaluations/finance/academic).
+
+---
+
+## 9. API REST (contrato preliminar)
+
+Base: `/api/v1` · Auth: Sanctum Bearer · Fechas ISO 8601 UTC · Paginación obligatoria en colecciones.
+
+Endpoints prioritarios para Flutter MVP:
+
+- Auth: `POST login|logout|logout-all|forgot-password|reset-password`, `GET/PATCH me`
+- `GET school-years/current`
+- Enrollments: `POST /enrollments`, `GET /enrollments/{id}`, `POST /enrollments/{id}/authorize-late`
+- Payments: `POST /enrollments/{id}/pay/cash` (staff), `POST /enrollments/{id}/pay/online`, `POST /webhooks/payments/{provider}`
+- Groups: `GET /groups`, `GET /groups/{id}/roster`, `POST /groups/{id}/assign-student`
+- Attendance: `POST /attendance/qr-tokens`, `POST /attendance/scan`
+- Evaluations: `GET/POST /evaluations`, `PUT /evaluations/{id}/scores`
+- Events: `GET /liturgical-calendar/mine` (por catequista/grupo)
+
+Ver `Docs/05-API/API_ENDPOINTS.md` (addendum v2).
+
+---
+
+## 10. Seguridad
+
+- Web: sesión cookie + CSRF; Flutter: Sanctum token por dispositivo.
+- Autorización en servidor (Policies); UI solo oculta acciones.
+- Tokens QR: hash en BD, TTL corto, rate limit emisión/scan.
+- Webhooks de pago: firma del proveedor, idempotencia por `external_id`.
+- Datos de menores: auditoría en lecturas/escrituras sensibles.
+- HTTPS obligatorio en producción.
+
+---
+
+## 11. Fuera de alcance de esta entrega documental
+
+- Implementación de migraciones, Actions, UI o Flutter.
+- Offline-first completo / PWA sync (stub `attendance_sync_queue` permanece diferido).
+- WhatsApp Cloud en producción (contrato existente, binding diferido).
+- Multi-diócesis avanzado / bases por tenant.
+
+---
+
+## 12. Criterios de calidad (post-implementación)
+
+- Feature tests para reglas BR-* (pago obligatorio, una inscripción activa, año único, ventana, cupo, QR, alerta ≤50).
+- Pint en PHP modificado; PHPUnit para cambios de comportamiento.
+- OpenAPI actualizado antes de release Flutter.
+
+---
+
+## 13. Historial
+
+| Versión | Fecha | Cambios |
+|---------|-------|---------|
+| 1.0.0 | 2026-08-01 | SDD inicial (Laravel 11 / Livewire / offline-first) |
+| 2.0.0 | 2026-08-12 | Reescritura: stack live, Escuela Catequística, pago online+caja, grupos, QR temporal, retícula, evaluaciones cualitativas, API/Flutter |

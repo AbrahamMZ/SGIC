@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LiturgicalCalendar\StoreLiturgicalCalendarRequest;
+use App\Models\Group;
 use App\Models\LiturgicalCalendar;
 use App\Models\Parish;
 use App\Models\User;
@@ -10,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,6 +91,8 @@ class LiturgicalCalendarController extends Controller
         return Inertia::render('LiturgicalCalendar/Create', [
             'parishes' => $this->parishesForUser($request),
             'users' => $this->usersForSelect($request),
+            'groups' => $this->groupsForSelect($request),
+            'catechists' => $this->catechistsForSelect($request),
             'eventTypes' => $this->eventTypes(),
             'defaultParishId' => $request->user()->role === 'admin'
                 ? null
@@ -122,6 +126,9 @@ class LiturgicalCalendarController extends Controller
                 'is_active',
             ]));
 
+            $event->groups()->sync($request->input('group_ids', []));
+            $event->catechists()->sync($request->input('catechist_ids', []));
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Evento litúrgico registrado exitosamente.',
@@ -151,7 +158,7 @@ class LiturgicalCalendarController extends Controller
      */
     public function show(Request $request, LiturgicalCalendar $liturgicalCalendar): Response|JsonResponse
     {
-        $liturgicalCalendar->load(['parish', 'responsibleUser']);
+        $liturgicalCalendar->load(['parish', 'responsibleUser', 'groups:id,name', 'catechists:id,name,last_name']);
 
         if ($request->wantsJson()) {
             return response()->json($liturgicalCalendar);
@@ -167,10 +174,14 @@ class LiturgicalCalendarController extends Controller
      */
     public function edit(Request $request, LiturgicalCalendar $liturgicalCalendar): Response
     {
+        $liturgicalCalendar->load(['groups:id,name', 'catechists:id,name,last_name']);
+
         return Inertia::render('LiturgicalCalendar/Edit', [
             'event' => $liturgicalCalendar,
             'parishes' => $this->parishesForUser($request),
             'users' => $this->usersForSelect($request),
+            'groups' => $this->groupsForSelect($request),
+            'catechists' => $this->catechistsForSelect($request),
             'eventTypes' => $this->eventTypes(),
         ]);
     }
@@ -200,6 +211,9 @@ class LiturgicalCalendarController extends Controller
                 'recurrence_pattern',
                 'is_active',
             ]));
+
+            $liturgicalCalendar->groups()->sync($request->input('group_ids', []));
+            $liturgicalCalendar->catechists()->sync($request->input('catechist_ids', []));
 
             if ($request->wantsJson()) {
                 return response()->json([
@@ -322,7 +336,7 @@ class LiturgicalCalendarController extends Controller
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, Parish>
+     * @return Collection<int, Parish>
      */
     private function parishesForUser(Request $request)
     {
@@ -338,7 +352,7 @@ class LiturgicalCalendarController extends Controller
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, User>
+     * @return Collection<int, User>
      */
     private function usersForSelect(Request $request)
     {
@@ -355,5 +369,39 @@ class LiturgicalCalendarController extends Controller
         }
 
         return $query->get(['id', 'name', 'last_name', 'role']);
+    }
+
+    /**
+     * @return Collection<int, Group>
+     */
+    private function groupsForSelect(Request $request)
+    {
+        $user = $request->user();
+        $query = Group::query()->active()->orderBy('name');
+
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where('parish_id', $user->parish_id);
+        }
+
+        return $query->get(['id', 'name', 'parish_id']);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function catechistsForSelect(Request $request)
+    {
+        $user = $request->user();
+        $query = User::query()
+            ->where('is_active', true)
+            ->where('role', 'catequista')
+            ->orderBy('last_name')
+            ->orderBy('name');
+
+        if ($user->role !== 'admin' && $user->parish_id) {
+            $query->where('parish_id', $user->parish_id);
+        }
+
+        return $query->get(['id', 'name', 'last_name']);
     }
 }

@@ -78,6 +78,63 @@ GET /api/v1/academic-levels/{id}/prerequisites obtiene cadena de prerequisitos. 
 
 POST /api/v1/academic-levels/check-eligibility verifica elegibilidad para nivel. Parámetros requeridos: Authorization header, student\_id bigint, target\_level integer. Parámetros opcionales: academic\_year integer. Cuerpo de request: { student\_id: 1, target\_level: 6, academic\_year: 2026 }. Respuesta exitosa 200: { success: true, data: { is\_eligible: true, student\_id: 1, student\_name: Juan Pérez, target\_level: 6, target\_level\_name: Primera Comunión, requirements\_met: { age\_check: true, previous\_level\_check: true, sacrament\_check: true, attendance\_check: true }, blocking\_reasons: \[\] } }. Respuesta exitosa 200 no elegible: { success: true, data: { is\_eligible: false, student\_id: 1, student\_name: Juan Pérez, target\_level: 6, target\_level\_name: Primera Comunión, requirements\_met: { age\_check: true, previous\_level\_check: false, sacrament\_check: true, attendance\_check: true }, blocking\_reasons: \[ Debe completar nivel 5 primero \] } }. Respuesta error 404: { success: false, error: { code: student\_not\_found, message: Estudiante no encontrado } }.
 
+## ADDENDUM v2 — Escuela Catequística (2026-08-12)
+
+Contrato preliminar para Flutter y clientes externos. Auth: Sanctum Bearer. Base: `/api/v1`. Roles/permisos según [PRD addendum](../02-REQUIREMENTS/PRD_ADDENDUM_ESCUELA_CATEQUISTICA.md).
+
+### Año lectivo
+
+- `GET /api/v1/school-years/current` — año `is_current` de la parroquia del usuario.
+- `GET /api/v1/school-years` — listado (staff).
+- `POST /api/v1/school-years` / `PATCH /api/v1/school-years/{id}` — `school_years.manage`.
+- `POST /api/v1/school-years/{id}/activate` — marca current (desactiva el anterior).
+
+### Inscripciones y pago
+
+- `POST /api/v1/enrollments` — body: `student_id`, `academic_level_id`, `group_id?`. Crea `pending_payment` o `late_pending`.
+- `GET /api/v1/enrollments/{id}`
+- `POST /api/v1/enrollments/{id}/authorize-late` — requiere `enrollments.late_authorize`.
+- `POST /api/v1/enrollments/{id}/pay/cash` — staff caja; crea Transaction paid + activa.
+- `POST /api/v1/enrollments/{id}/pay/online` — responde `checkout_url` + `intent_id`.
+- `POST /api/v1/webhooks/payments/{provider}` — sin sesión; firma del proveedor; idempotente.
+
+Errores de dominio: `ENROLLMENT_REQUIRES_PAYMENT`, `ENROLLMENT_WINDOW_CLOSED`, `ENROLLMENT_ALREADY_ACTIVE`, `SCHOOL_YEAR_NOT_CURRENT`, `GROUP_CAPACITY_EXCEEDED`.
+
+### Grupos
+
+- `GET /api/v1/groups?school_year_id=&academic_level_id=`
+- `POST /api/v1/groups` — `groups.manage`
+- `GET /api/v1/groups/{id}/roster`
+- `POST /api/v1/groups/{id}/assign-student` — `{ enrollment_id }`
+- `POST /api/v1/groups/{id}/catechists` — `{ user_id, role: titular|auxiliar }`
+
+### Asistencias QR temporal
+
+- `POST /api/v1/attendance/qr-tokens` — `{ student_id }` (padre/estudiante autorizado). Respuesta: `{ token, expires_at, qr_payload }`.
+- `POST /api/v1/attendance/scan` — `{ token, event_id, gps_lat?, gps_lng? }`. Cualquier catequista con `attendance.scan`.
+- `GET /api/v1/liturgical-calendar/mine` — eventos asignados al catequista o a sus grupos.
+
+### Retícula
+
+- `GET/POST /api/v1/curriculum-schedules`
+- `GET/POST /api/v1/curriculum-schedules/{id}/items`
+- `POST /api/v1/curriculum-schedules/{id}/materialize`
+
+### Evaluaciones
+
+- `GET/POST /api/v1/evaluations`
+- `PUT /api/v1/evaluations/{id}/scores` — scores numéricos y/o `qualitative_label` por categoría.
+- Respuesta incluye `weighted_average` y `needs_attention` (true si ≤ 50).
+
+### Convenciones
+
+- Paginación: `page`, `per_page` (máx. server-side).
+- Fechas ISO 8601 UTC.
+- Idempotency-Key recomendado en pay/scan.
+- OpenAPI se generará en la fase de implementación Flutter.
+
 ## HISTORIAL DE CAMBIOS
 
-Versión 1.0.0 fecha 2026-08-01 autor Desarrollador Principal cambios Versión inicial de documentación de endpoints de API para proyecto SIGC describiendo endpoints de autenticación, parroquias, estudiantes y niveles académicos con métodos HTTP, parámetros, requests, responses y ejemplos de uso para Laravel 11\.  
+Versión 1.0.0 fecha 2026-08-01 autor Desarrollador Principal cambios Versión inicial de documentación de endpoints de API para proyecto SIGC describiendo endpoints de autenticación, parroquias, estudiantes y niveles académicos con métodos HTTP, parámetros, requests, responses y ejemplos de uso para Laravel 11.
+
+Versión 2.0.0 fecha 2026-08-12 addendum Escuela Catequística: school-years, enrollments+pago, groups, QR temporal, curriculum, evaluations cualitativas.

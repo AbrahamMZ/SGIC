@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\StudentPerformanceAlert;
 use App\Http\Requests\Evaluation\StoreEvaluationRequest;
 use App\Http\Requests\Evaluation\UpdateEvaluationRequest;
 use App\Models\AcademicLevel;
@@ -10,6 +11,8 @@ use App\Models\EvaluationCategory;
 use App\Models\EvaluationScore;
 use App\Models\Parish;
 use App\Models\Student;
+use App\Support\CurrentSchoolYear;
+use App\Support\QualitativeScore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,12 +119,16 @@ class EvaluationController extends Controller
                     'evaluation_id' => $evaluation->id,
                     'evaluation_category_id' => $scoreData['evaluation_category_id'],
                     'score' => $scoreData['score'],
+                    'qualitative_label' => $scoreData['qualitative_label']
+                        ?? QualitativeScore::codeFor((float) $scoreData['score']),
                     'observation' => $scoreData['observation'] ?? null,
                 ]);
             }
 
             return $evaluation->load(['scores.category', 'student', 'academicLevel']);
         });
+
+        $this->maybeDispatchPerformanceAlert($evaluation);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -194,10 +201,15 @@ class EvaluationController extends Controller
                     'evaluation_id' => $evaluation->id,
                     'evaluation_category_id' => $scoreData['evaluation_category_id'],
                     'score' => $scoreData['score'],
+                    'qualitative_label' => $scoreData['qualitative_label']
+                        ?? QualitativeScore::codeFor((float) $scoreData['score']),
                     'observation' => $scoreData['observation'] ?? null,
                 ]);
             }
         });
+
+        $evaluation = $evaluation->fresh(['scores.category', 'student', 'academicLevel']);
+        $this->maybeDispatchPerformanceAlert($evaluation);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -271,7 +283,8 @@ class EvaluationController extends Controller
             'periods' => Evaluation::PERIODS,
             'statuses' => Evaluation::STATUSES,
             'defaultParishId' => $effectiveParishId,
-            'currentSchoolYear' => $this->currentSchoolYear(),
+            'currentSchoolYear' => CurrentSchoolYear::name($effectiveParishId),
+            'qualitativeOptions' => QualitativeScore::options(),
         ];
     }
 
@@ -284,15 +297,13 @@ class EvaluationController extends Controller
         }
     }
 
-    private function currentSchoolYear(): string
+    private function maybeDispatchPerformanceAlert(Evaluation $evaluation): void
     {
-        $currentYear = (int) date('Y');
-        $month = (int) date('n');
+        $evaluation->loadMissing(['scores.category', 'student']);
+        $average = $evaluation->weighted_average;
 
-        if ($month >= 8) {
-            return "{$currentYear}-".($currentYear + 1);
+        if ($average !== null && $average <= 50) {
+            StudentPerformanceAlert::dispatch($evaluation);
         }
-
-        return ($currentYear - 1)."-{$currentYear}";
     }
 }

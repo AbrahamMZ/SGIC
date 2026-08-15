@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Builder;
-use Carbon\Carbon;
 
 class LiturgicalCalendar extends Model
 {
@@ -62,9 +63,6 @@ class LiturgicalCalendar extends Model
 
     /**
      * Scope a query to only include upcoming events.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeUpcoming(Builder $query): Builder
     {
@@ -73,10 +71,6 @@ class LiturgicalCalendar extends Model
 
     /**
      * Scope a query to only include events of a specific type.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @param string $type
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeEventType(Builder $query, string $type): Builder
     {
@@ -85,9 +79,6 @@ class LiturgicalCalendar extends Model
 
     /**
      * Scope a query to only include active events.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeActive(Builder $query): Builder
     {
@@ -97,7 +88,7 @@ class LiturgicalCalendar extends Model
     /**
      * Get the parish associated with the liturgical calendar event.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Parish, LiturgicalCalendar>
+     * @return BelongsTo<Parish, LiturgicalCalendar>
      */
     public function parish(): BelongsTo
     {
@@ -107,7 +98,7 @@ class LiturgicalCalendar extends Model
     /**
      * Get the user responsible for the liturgical calendar event.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<User, LiturgicalCalendar>
+     * @return BelongsTo<User, LiturgicalCalendar>
      */
     public function responsibleUser(): BelongsTo
     {
@@ -120,5 +111,21 @@ class LiturgicalCalendar extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class, 'event_id');
+    }
+
+    /**
+     * @return BelongsToMany<Group, $this>
+     */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'liturgical_calendar_group')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function catechists(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'liturgical_calendar_catechist')->withTimestamps();
     }
 }

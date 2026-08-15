@@ -5,6 +5,8 @@ namespace App\Http\Requests\Evaluation;
 use App\Models\Evaluation;
 use App\Models\EvaluationCategory;
 use App\Services\ComputeEligibility;
+use App\Support\QualitativeScore;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,7 +19,7 @@ class StoreEvaluationRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -33,6 +35,7 @@ class StoreEvaluationRequest extends FormRequest
             'scores' => ['required', 'array', 'min:1'],
             'scores.*.evaluation_category_id' => ['required', 'exists:evaluation_categories,id', 'distinct'],
             'scores.*.score' => ['required', 'numeric', 'min:0', 'max:100'],
+            'scores.*.qualitative_label' => ['nullable', 'string', Rule::in(QualitativeScore::codes())],
             'scores.*.observation' => ['nullable', 'string'],
         ];
     }

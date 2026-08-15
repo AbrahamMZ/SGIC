@@ -24,10 +24,13 @@ class EnrollmentFactory extends Factory
             ? "{$currentYear}-".($currentYear + 1)
             : ($currentYear - 1)."-{$currentYear}";
 
+        $parish = Parish::factory();
+
         return [
             'student_id' => Student::factory(),
             'academic_level_id' => AcademicLevel::factory(),
-            'parish_id' => Parish::factory(),
+            'parish_id' => $parish,
+            'school_year_id' => null,
             'enrollment_date' => now()->toDateString(),
             'school_year' => $schoolYear,
             'status' => 'active',

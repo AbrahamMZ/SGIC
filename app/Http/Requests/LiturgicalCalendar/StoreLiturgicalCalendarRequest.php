@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\LiturgicalCalendar;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreLiturgicalCalendarRequest extends FormRequest
 {
@@ -18,7 +18,7 @@ class StoreLiturgicalCalendarRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -40,6 +40,10 @@ class StoreLiturgicalCalendarRequest extends FormRequest
             'is_recurring' => ['boolean'],
             'recurrence_pattern' => ['nullable', 'string', 'max:50'],
             'is_active' => ['boolean'],
+            'group_ids' => ['sometimes', 'array'],
+            'group_ids.*' => ['integer', 'exists:groups,id'],
+            'catechist_ids' => ['sometimes', 'array'],
+            'catechist_ids.*' => ['integer', 'exists:users,id'],
         ];
     }
 

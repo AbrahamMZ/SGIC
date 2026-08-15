@@ -10,6 +10,12 @@ interface LevelOption {
     level_code: string;
 }
 
+interface QualitativeOption {
+    title: string;
+    value: string;
+    score: number;
+}
+
 const props = defineProps<{
     evaluation: Evaluation;
     academicLevels: LevelOption[];
@@ -17,16 +23,33 @@ const props = defineProps<{
     weightSum: number;
     periods: string[];
     statuses: string[];
+    qualitativeOptions: QualitativeOption[];
 }>();
+
+const inferLabel = (score: number): string => {
+    if (score <= 50) {
+        return 'needs_attention';
+    }
+    if (score <= 70) {
+        return 'regular';
+    }
+    if (score <= 85) {
+        return 'good';
+    }
+
+    return 'excellent';
+};
 
 const initialScores = props.categories.map((category) => {
     const existing = props.evaluation.scores?.find(
         (s) => s.evaluation_category_id === category.id,
     );
+    const numericScore = existing ? Number(existing.score) : 40;
 
     return {
         evaluation_category_id: category.id,
-        score: existing ? Number(existing.score) : 0,
+        score: numericScore,
+        qualitative_label: existing?.qualitative_label ?? inferLabel(numericScore),
         observation: existing?.observation ?? '',
     };
 });
@@ -47,6 +70,12 @@ const categoryName = (id: number): string =>
 
 const categoryWeight = (id: number): string =>
     Number(props.categories.find((c) => c.id === id)?.weight ?? 0).toFixed(2);
+
+const applyLabel = (row: { score: number; qualitative_label: string }, code: string): void => {
+    const option = props.qualitativeOptions.find((item) => item.value === code);
+    row.qualitative_label = code;
+    row.score = option?.score ?? row.score;
+};
 
 const submit = (): void => {
     form.put(`/evaluations/${props.evaluation.id}`);
@@ -128,14 +157,14 @@ const submit = (): void => {
                             </div>
                         </v-col>
                         <v-col cols="12" md="3">
-                            <v-text-field
-                                v-model.number="score.score"
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="0.01"
-                                label="Calificación"
+                            <v-select
+                                :model-value="score.qualitative_label"
+                                :items="qualitativeOptions"
+                                item-title="title"
+                                item-value="value"
+                                label="Escala cualitativa"
                                 :error-messages="form.errors[`scores.${index}.score`]"
+                                @update:model-value="(code: string) => applyLabel(score, code)"
                             />
                         </v-col>
                         <v-col cols="12" md="5">

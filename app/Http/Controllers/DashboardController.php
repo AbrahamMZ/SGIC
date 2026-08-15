@@ -6,6 +6,7 @@ use App\Models\Enrollment;
 use App\Models\LiturgicalCalendar;
 use App\Models\Parish;
 use App\Models\Student;
+use App\Support\CurrentSchoolYear;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class DashboardController extends Controller
             'total_parishes' => null,
             'upcoming_events' => [],
             'user_parish' => null,
-            'current_school_year' => $this->getCurrentSchoolYear(),
+            'current_school_year' => CurrentSchoolYear::name($parishId),
             'user_role' => $role,
         ];
 
@@ -87,20 +88,5 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard/Index', [
             'stats' => $stats,
         ]);
-    }
-
-    /**
-     * Get current active school year.
-     */
-    private function getCurrentSchoolYear(): string
-    {
-        $currentYear = (int) date('Y');
-        $month = (int) date('n');
-
-        if ($month >= 8) {
-            return "{$currentYear}-".($currentYear + 1);
-        }
-
-        return ($currentYear - 1)."-{$currentYear}";
     }
 }

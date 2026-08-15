@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
 
 class FamilyContact extends Model
 {
@@ -18,6 +18,7 @@ class FamilyContact extends Model
      */
     protected $fillable = [
         'student_id',
+        'user_id',
         'relationship_type',
         'first_name',
         'last_name',
@@ -50,9 +51,6 @@ class FamilyContact extends Model
 
     /**
      * Scope a query to only include primary contacts.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopePrimary(Builder $query): Builder
     {
@@ -61,9 +59,6 @@ class FamilyContact extends Model
 
     /**
      * Scope a query to only include emergency contacts.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeEmergency(Builder $query): Builder
     {
@@ -72,9 +67,6 @@ class FamilyContact extends Model
 
     /**
      * Scope a query to only include active family contacts.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeActive(Builder $query): Builder
     {
@@ -84,10 +76,20 @@ class FamilyContact extends Model
     /**
      * Get the student associated with the family contact.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Student, FamilyContact>
+     * @return BelongsTo<Student, FamilyContact>
      */
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    /**
+     * Linked parent/family user account (for QR and portal access).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

@@ -1,11 +1,26 @@
 {
     "mcpServers": {
         "laravel-boost": {
-            "command": "C:\\laragon\\bin\\php\\php-8.3.31-Win32-vs16-x64\\php.exe",
+            "command": "C:\\laragon\\bin\\php\\php-8.4.2-Win32-vs17-x64\\php.exe",
             "args": [
                 "artisan",
                 "boost:mcp"
             ]
+        },
+        "MCP_DOCKER": {
+            "command": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+            "args": [
+                "mcp",
+                "gateway",
+                "run",
+                "--profile",
+                "context_7"
+            ],
+            "env": {
+                "LOCALAPPDATA": "C:\\Users\\mgaab\\AppData\\Local",
+                "ProgramData": "C:\\ProgramData",
+                "ProgramFiles": "C:\\Program Files"
+            }
         }
     }
 }

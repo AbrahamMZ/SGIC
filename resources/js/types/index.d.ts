@@ -39,6 +39,28 @@ export interface ParishSummary {
     is_active?: boolean;
 }
 
+export interface SchoolYear {
+    id: number;
+    parish_id: number;
+    name: string;
+    starts_on: string;
+    ends_on: string;
+    enrollment_opens_at?: string | null;
+    enrollment_closes_at?: string | null;
+    is_current: boolean;
+    is_active: boolean;
+    is_enrollment_open?: boolean;
+    parish?: ParishSummary | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface PermissionOption {
+    id: number;
+    name: string;
+    label: string;
+}
+
 export interface User {
     id: number;
     parish_id: number | null;
@@ -120,6 +142,7 @@ export interface EvaluationScore {
     evaluation_id?: number;
     evaluation_category_id: number;
     score: number | string;
+    qualitative_label?: string | null;
     observation?: string | null;
     category?: EvaluationCategory | null;
 }
@@ -253,21 +276,45 @@ export interface AcademicLevelSummary {
     level_code: string;
 }
 
-export type EnrollmentStatus = 'active' | 'inactive' | 'completed' | 'cancelled';
+export type EnrollmentStatus =
+    | 'draft'
+    | 'pending_payment'
+    | 'late_pending'
+    | 'active'
+    | 'rejected'
+    | 'cancelled'
+    | 'completed';
 
 export interface Enrollment {
     id: number;
     student_id: number;
     academic_level_id: number;
     parish_id: number;
+    school_year_id?: number | null;
     enrollment_date: string;
     school_year: string;
     status: EnrollmentStatus | string;
+    status_label?: string;
     observation?: string | null;
     is_active: boolean;
+    payment_transaction_id?: number | null;
+    late_authorized_by?: number | null;
+    late_authorized_at?: string | null;
     student?: Student | null;
     academic_level?: AcademicLevelSummary | null;
     parish?: ParishSummary | null;
+    payment_transaction?: {
+        id: number;
+        receipt_number?: string | null;
+        amount?: number | string;
+        status?: string;
+    } | null;
+    late_authorizer?: {
+        id: number;
+        name: string;
+        last_name: string;
+        full_name?: string;
+    } | null;
     created_at?: string;
     updated_at?: string;
 }
@@ -288,6 +335,8 @@ export interface LiturgicalEvent {
     max_attendance_points?: number | string | null;
     description?: string | null;
     responsible_user_id?: number | null;
+    groups?: Array<{ id: number; name: string }>;
+    catechists?: Array<{ id: number; name: string; last_name: string }>;
     is_recurring: boolean;
     recurrence_pattern?: string | null;
     is_active: boolean;

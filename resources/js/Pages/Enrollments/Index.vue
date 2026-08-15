@@ -54,8 +54,11 @@ const headers = [
 
 const statusOptions = [
     { title: 'Todos', value: '' },
+    { title: 'Borrador', value: 'draft' },
+    { title: 'Pendiente de pago', value: 'pending_payment' },
+    { title: 'Extemporánea', value: 'late_pending' },
     { title: 'Activa', value: 'active' },
-    { title: 'Inactiva', value: 'inactive' },
+    { title: 'Rechazada', value: 'rejected' },
     { title: 'Completada', value: 'completed' },
     { title: 'Cancelada', value: 'cancelled' },
 ];
@@ -88,10 +91,13 @@ const parishOptions = computed(() => [
 ]);
 
 const statusLabels: Record<string, string> = {
+    draft: 'Borrador',
+    pending_payment: 'Pendiente de pago',
+    late_pending: 'Extemporánea',
     active: 'Activa',
-    inactive: 'Inactiva',
-    completed: 'Completada',
+    rejected: 'Rechazada',
     cancelled: 'Cancelada',
+    completed: 'Completada',
 };
 
 const studentName = (enrollment: Enrollment): string =>

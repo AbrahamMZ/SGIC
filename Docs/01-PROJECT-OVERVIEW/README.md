@@ -1,5 +1,7 @@
 # README.md \- SISTEMA INTEGRAL DE GESTION CATEQUISTICA (SIGC)
 
+> **Actualización 2026-08-12:** La arquitectura y reglas de Escuela Catequística vigentes están en [SDD v2](../03-ARCHITECTURE/SDD.md), [PRD Addendum](../02-REQUIREMENTS/PRD_ADDENDUM_ESCUELA_CATEQUISTICA.md) y [Gap/Roadmap](../03-ARCHITECTURE/GAP_AND_ROADMAP.md). El stack live es Laravel 13 + Inertia/Vue/Vuetify (no Blade/Livewire del texto histórico siguiente).
+
 ## PROPÓSITO DEL DOCUMENTO
 
 Este documento proporciona una visión general completa del Sistema Integral de Gestión Catequística (SIGC) desarrollado con PHP Laravel y MySQL. Sirve como punto de entrada principal para desarrolladores, administradores y stakeholders que necesitan comprender el propósito, alcance y estructura del proyecto.

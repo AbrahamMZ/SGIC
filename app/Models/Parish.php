@@ -58,7 +58,7 @@ class Parish extends Model
     /**
      * Get the users associated with the parish.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<User>
+     * @return HasMany<User>
      */
     public function users(): HasMany
     {
@@ -68,7 +68,7 @@ class Parish extends Model
     /**
      * Get the students associated with the parish.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Student>
+     * @return HasMany<Student>
      */
     public function students(): HasMany
     {
@@ -78,7 +78,7 @@ class Parish extends Model
     /**
      * Get the academic levels associated with the parish.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<AcademicLevel>
+     * @return HasMany<AcademicLevel>
      */
     public function academicLevels(): HasMany
     {
@@ -88,7 +88,7 @@ class Parish extends Model
     /**
      * Get the enrollments associated with the parish.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Enrollment>
+     * @return HasMany<Enrollment>
      */
     public function enrollments(): HasMany
     {
@@ -98,10 +98,18 @@ class Parish extends Model
     /**
      * Get the liturgical calendar events associated with the parish.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<LiturgicalCalendar>
+     * @return HasMany<LiturgicalCalendar>
      */
     public function liturgicalCalendars(): HasMany
     {
         return $this->hasMany(LiturgicalCalendar::class);
+    }
+
+    /**
+     * @return HasMany<SchoolYear>
+     */
+    public function schoolYears(): HasMany
+    {
+        return $this->hasMany(SchoolYear::class);
     }
 }

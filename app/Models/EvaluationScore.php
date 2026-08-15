@@ -17,6 +17,7 @@ class EvaluationScore extends Model
         'evaluation_id',
         'evaluation_category_id',
         'score',
+        'qualitative_label',
         'observation',
     ];
 

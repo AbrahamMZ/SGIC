@@ -81,51 +81,79 @@ const stopScanner = async (): Promise<void> => {
     scanning.value = false;
 };
 
-const registerFromQr = async (qrCode: string): Promise<void> => {
+const registerFromQr = async (rawValue: string): Promise<void> => {
     if (processing.value || !eventId.value) {
         return;
     }
 
     const now = Date.now();
-    if (qrCode === lastScannedCode && now - lastScannedAt < 4000) {
+    if (rawValue === lastScannedCode && now - lastScannedAt < 4000) {
         return;
     }
-    lastScannedCode = qrCode;
+    lastScannedCode = rawValue;
     lastScannedAt = now;
     processing.value = true;
     lastError.value = null;
     lastMessage.value = null;
 
+    const parsed = parseScannedPayload(rawValue);
+    const url = parsed.token ? route('attendance.qr.record') : route('attendance.register');
+    const body = parsed.token
+        ? {
+              event_id: Number(eventId.value),
+              token: parsed.token,
+              attendance_status: 'present',
+              gps_lat: gps.value?.lat ?? null,
+              gps_lng: gps.value?.lng ?? null,
+              device_id: navigator.userAgent.slice(0, 255),
+          }
+        : {
+              event_id: Number(eventId.value),
+              qr_code: parsed.qr_code,
+              attendance_status: 'present',
+              gps_lat: gps.value?.lat ?? null,
+              gps_lng: gps.value?.lng ?? null,
+              device_id: navigator.userAgent.slice(0, 255),
+          };
+
     try {
-        await router.post(
-            route('attendance.register'),
-            {
-                event_id: Number(eventId.value),
-                qr_code: qrCode,
-                attendance_status: 'present',
-                gps_lat: gps.value?.lat ?? null,
-                gps_lng: gps.value?.lng ?? null,
-                device_id: navigator.userAgent.slice(0, 255),
+        await router.post(url, body, {
+            preserveScroll: true,
+            onSuccess: () => {
+                sessionCount.value += 1;
+                lastMessage.value = page.props.flash.success ?? 'Asistencia registrada.';
             },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    sessionCount.value += 1;
-                    lastMessage.value = page.props.flash.success ?? 'Asistencia registrada.';
-                },
-                onError: (errors) => {
-                    const first = Object.values(errors)[0];
-                    lastError.value = Array.isArray(first) ? first[0] : String(first ?? 'Error al registrar.');
-                },
-                onFinish: () => {
-                    processing.value = false;
-                },
+            onError: (errors) => {
+                const first = Object.values(errors)[0];
+                lastError.value = Array.isArray(first) ? first[0] : String(first ?? 'Error al registrar.');
             },
-        );
+            onFinish: () => {
+                processing.value = false;
+            },
+        });
     } catch {
         processing.value = false;
         lastError.value = 'Error de red al registrar la asistencia.';
     }
+};
+
+const parseScannedPayload = (raw: string): { token?: string; qr_code?: string } => {
+    const trimmed = raw.trim();
+
+    if (trimmed.startsWith('SGIC-ATT:')) {
+        return { token: trimmed };
+    }
+
+    try {
+        const parsed = JSON.parse(trimmed) as { token?: string; kind?: string };
+        if (parsed?.token) {
+            return { token: parsed.token };
+        }
+    } catch {
+        // Permanent student QR codes are plain strings.
+    }
+
+    return { qr_code: trimmed };
 };
 
 const startScanner = async (): Promise<void> => {
